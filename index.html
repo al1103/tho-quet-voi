@@ -44,7 +44,8 @@ h1,h2,.disp{font-family:Lalezar,"Arial Black",sans-serif;font-weight:400;line-he
 @media(max-height:560px){#logo{position:absolute;left:12px;top:50px;width:36vw}#jobs{margin-top:auto;padding-left:44vw}}
 </style>
 <section id="title">
-<div class="tops"><span id="cash"></span><button class="btn gold sq" id="shopB" aria-label="Sắm đồ nghề"></button><button class="btn teal sq" id="snd" aria-label="Bật tắt tiếng"></button></div>
+<div class="tops"><span id="cash"></span><button class="btn gold sq" id="achB" aria-label="Thành tích"></button><button class="btn gold sq" id="shopB" aria-label="Sắm đồ nghề"></button><button class="btn teal sq" id="snd" aria-label="Bật tắt tiếng"></button></div>
+<div id="rank"></div>
 <svg id="logo" viewBox="-42 0 554 240" role="img" aria-label="Thợ quét vôi"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".58" stop-color="#fffdf4"/><stop offset=".6" stop-color="#e9dfc6"/><stop offset="1" stop-color="#fff"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".55" stop-color="#ffc531"/><stop offset="1" stop-color="#ef8c06"/></linearGradient></defs>
 <g transform="rotate(-3 235 118)"><g stroke-linejoin="round" stroke-linecap="round">
 <text x="150" y="82" font-size="82" stroke="#2a0d03" stroke-width="30" fill="#2a0d03">THỢ</text><text x="235" y="188" font-size="122" stroke="#2a0d03" stroke-width="32" fill="#2a0d03">QUÉT VÔI</text>
@@ -53,6 +54,7 @@ h1,h2,.disp{font-family:Lalezar,"Arial Black",sans-serif;font-weight:400;line-he
 <g transform="translate(238 74) rotate(-9)" stroke="#2a0d03" stroke-width="5" stroke-linejoin="round"><path d="M52-15H192v13H52Z" fill="url(#gW)"/><path d="M56-23L2-31Q-12-8 2 16L56 7Z" fill="url(#gS)"/><path d="M44-25h15V9H44Z" fill="url(#gR)"/><path d="M4-20L42-15M0-8H42M4 5L42 0" stroke-width="2" opacity=".6"/></g>
 <g fill="#fffdf4"><path class="dr" d="M98 176q8 0 8 0v34q-4 10-8 0ZM102 170"/><path class="dr" style="animation-delay:-2s" d="M206 178h9v24q-4.500 10-9 0Z"/><path class="dr" style="animation-delay:-3s" d="M330 176h8v40q-4 10-8 0Z"/><path class="dr" style="animation-delay:-1s" d="M412 176h9v26q-4.500 9-9 0Z"/></g>
 <text x="235" y="180" font-size="122" fill="url(#lg1)">QUÉT VÔI</text></g></svg>
+<div id="areas" role="tablist" aria-label="Khu phố"></div>
 <div id="jobs"></div>
 <div class="cta"><button class="btn teal sq" id="prevJ" aria-label="Nhà trước"></button><button class="btn" id="take0">Nhận việc</button><button class="btn teal sq" id="nextJ" aria-label="Nhà sau"></button></div>
 </section>
@@ -177,6 +179,39 @@ html,body{overscroll-behavior:none}
 /* màn rất hẹp */
 @media(max-width:370px){#bar{gap:2px;padding-inline:3px}#bar button{font-size:11.500px}#bar svg{width:36px;height:36px}}
 </style>
+<style>
+/* ---------- đường đời người thợ: cấp nghề, bản đồ khu phố, thành tích (career.js) ---------- */
+#rank{display:flex;align-items:center;gap:8px;flex:none;width:min(520px,calc(100% - 24px));height:34px;margin-top:6px;padding:0 5px 0 11px;border:3px solid var(--ink);border-radius:17px;background:linear-gradient(#5b3216,#2f1605);box-shadow:inset 0 2px 0 #fff3,0 4px 0 #0006}
+#rank b{font:400 20px/1 Lalezar,sans-serif;color:#ffd34d;white-space:nowrap}#rank .bar{position:relative;flex:1;height:22px;border-radius:11px;border:2.500px solid var(--ink);background:#2a1005;overflow:hidden;box-shadow:inset 0 3px 4px #000a}#rank .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffc04a,#c8660a)}#rank .bar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3px;font:800 12px/1 "Be Vietnam Pro",sans-serif;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;white-space:nowrap}#rank svg{width:15px}
+#logo{flex:0 1 auto;min-height:0}
+#areas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:none;width:min(620px,calc(100% - 12px))}
+.ar{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;min-height:58px;padding:5px 1px 4px;border-radius:13px;border:3px solid var(--ink);background:var(--wood) #8a4d23;box-shadow:inset 0 2px 0 #ffd39a80,0 4px 0 #0007;color:#fff}
+.ar strong{display:flex;flex:1;align-items:center;justify-content:center;text-align:center;font:400 15px/1 Lalezar,sans-serif;text-shadow:0 2px 0 #2a0d03}.ar small{display:none}.ar span{display:flex;align-items:center;gap:2px;font-size:12px;font-weight:800;line-height:1;text-shadow:0 1px 0 #2a0d03}.ar span svg{width:14px;height:14px}
+.ar.shut{filter:saturate(.35) brightness(.72)}.ar[aria-selected=true]{background:linear-gradient(#fff3bd,#ffc531 60%,#f09a10);color:var(--ink);box-shadow:inset 0 2px 0 #fff,0 0 14px #ffc531aa;filter:none}.ar[aria-selected=true] :is(strong,span){text-shadow:none}
+#ainfo{grid-column:1/-1;text-align:center;font-size:13px;line-height:1.25;color:#fff;-webkit-text-stroke:3.500px var(--ink);paint-order:stroke fill;font-weight:800}
+#jobs{position:relative;padding-top:29px}
+@media(orientation:portrait) and (max-height:700px){#jobs{padding-top:28px;padding-bottom:10px}.job{height:224px}.job .art{height:144px}.job .nm{top:126px}.job .nt{top:176px;font-size:13px}.job .lk{inset:12px 12px 80px}.cta .btn:not(.sq){min-height:58px}}
+@media(orientation:portrait) and (max-width:370px){.tops{gap:6px}#cash{font-size:22px;padding-right:12px}.ar strong{font-size:14px}}
+@media(orientation:landscape) and (max-height:600px){
+#logo{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:auto;height:56px;max-height:none}
+#rank{position:absolute;left:8px;top:64px;width:min(300px,calc(31vw - 8px));margin:0;gap:6px;padding:0 4px 0 8px}#rank b{font-size:17px}#rank .bar em{font-size:10.500px;-webkit-text-stroke-width:2.500px}#rank svg{width:12px}
+#areas{position:absolute;left:8px;top:104px;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:min(300px,calc(31vw - 8px));display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
+.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;justify-items:start;column-gap:4px;row-gap:1px;flex:1 1 0;min-height:0;max-height:58px;padding:1px 7px 2px}.ar strong{flex:none;font-size:16px}.ar small{display:block;grid-column:1;grid-row:2;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10.500px;line-height:1.2;opacity:.92}.ar span{grid-column:2;grid-row:1/3}
+#ainfo{display:none}
+#jobs{padding:16px calc(34.5vw - 90px) 6px}}
+#ach .board{width:min(480px,100%);padding:36px 10px 10px}#ach .rib{height:46px;top:-20px;font-size:25px}#achn{color:#ffe9c4;text-align:center;font-size:13px;margin-bottom:6px;text-shadow:0 1px 0 #0008}
+#achl{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#achl li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:6px;align-items:center;padding:6px 7px;font-size:11.500px;line-height:1.22;font-weight:600}#achl svg{width:32px;height:32px}#achl b{display:block;font:400 16px/1.05 Lalezar,sans-serif;margin-bottom:1px}#achl li:not(.got){filter:brightness(.72) saturate(.3)}#achl li.got{box-shadow:0 0 0 3px #ffc531,0 4px 0 #0004}
+#achx{width:100%;min-height:48px;font-size:23px}
+@media(orientation:landscape) and (max-height:600px){#ach .board{width:min(760px,100%);padding:28px 10px 8px}#ach .rib{height:40px;font-size:22px;top:-18px}#achn{margin-bottom:4px}#achl{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:7px}#achl li{grid-template-columns:28px minmax(0,1fr);padding:4px 6px;font-size:11px}#achl svg{width:28px;height:28px}#achl b{font-size:15px}#achx{min-height:40px;height:40px;font-size:20px}}
+#promo{z-index:30}#promo .board{width:min(360px,100%);text-align:center}#promo .paper{padding:12px 16px;margin-bottom:14px}#prn{display:block;font:400 46px/1.1 Lalezar,sans-serif;color:var(--red)}#prm{font-size:14.500px;line-height:1.35}#prx{width:100%}
+.conf{position:fixed;top:-20px;z-index:46;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:conf 2s linear both}@keyframes conf{to{transform:translate(30px,105vh) rotate(700deg)}}
+#toast{position:fixed;z-index:45;left:50%;top:8px;display:flex;align-items:center;gap:8px;max-width:min(92vw,360px);width:max-content;padding:6px 16px 6px 9px;border:3px solid var(--ink);pointer-events:none;font:400 19px/1.1 Lalezar,sans-serif;translate:-50% -180%;visibility:hidden;transition:translate .25s cubic-bezier(.2,1.4,.5,1),visibility .25s}#toast.on{translate:-50% 0;visibility:visible}#toast svg{width:38px;height:38px;flex:none}#toast small{display:block;font:700 11.500px/1.3 "Be Vietnam Pro",sans-serif;color:#7a5236}
+#toast.low{top:134px}
+@media(orientation:landscape) and (max-height:600px){#toast.low{top:48px}}
+</style>
+<div id="toast" class="paper" role="status"></div>
+<section id="ach" class="modal" hidden><div class="board"><h2 class="rib">Thành tích</h2><p id="achn"></p><ul id="achl"></ul><button class="btn teal" id="achx">Đóng</button></div></section>
+<section id="promo" class="modal" hidden><div class="board"><h2 class="rib">Lên chức!</h2><div class="paper"><p>Từ hôm nay được gọi là</p><b id="prn"></b><p id="prm"></p></div><button class="btn gold" id="prx">Cảm ơn bà con</button></div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="sim.js"></script>
@@ -187,6 +222,8 @@ html,body{overscroll-behavior:none}
 <script src="scene.js"></script>
 <script src="teabreak.js"></script>
 <script src="tutorial.js"></script>
+<script src="jobs.js"></script>
+<script src="career.js"></script>
 <script src="game.js"></script>
 <script src="cheer.js"></script>
 </body>

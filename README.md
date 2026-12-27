@@ -23,6 +23,7 @@ Rồi mở http://localhost:8000. Cần có mạng để tải three.js và phô
 | `walls.js` | Chi tiết tường: vữa bong, lòi gạch, vết thấm, nứt, vách bên, đồ gá trên cửa |
 | `scene.js` | Cảnh 3D: phòng, tường, sàn, chổi, giọt vôi, mèo |
 | `game.js` | Luồng chơi: chọn nhà, pha vôi, quét, nghiệm thu |
+| `career.js` | Đường đời người thợ: mở khu phố theo tổng sao (`NEED`), cấp nghề (`RANKS`), thành tích (`ACH`) |
 | `tutorial.js` | Hướng dẫn từng bước ở màn đầu (lưu `S.tut` khi học xong hoặc bỏ qua) và bảng đồ nghề mở bằng nút `?` |
 | `teabreak.js` | Nghỉ trà đá: quán nước vỉa hè, chạm ly để uống, xem tường khô; khô rồi còn ngồi thì chủ nhà nhắc rồi la (nhà đầu chỉ nhắc nhẹ) |
 

@@ -1,19 +1,6 @@
 // Luồng chơi: chọn nhà -> pha vôi -> quét -> nghiệm thu. Mọi lời mắng đều đến từ thứ mô phỏng đo được.
 {
 const $ = id => document.getElementById(id), W3 = V3, vnd = n => Math.round(n).toLocaleString('vi-VN') + 'k';
-const TILE = [['#e9dfc8', '#2f6d70', '#b4442f'], ['#ded8c8', '#7a4a34', '#c98f2d'], ['#efe7d6', '#b4442f', '#28545f'], ['#e8e4da', '#4c6a7d', '#c9a45c'], ['#eadfca', '#8c2f2a', '#d79a2b']];
-const JOBS = [
-  { id: 'tro', who: 'bay', title: 'Phòng trọ cô Bảy', note: 'Tường trơn, dễ làm quen tay', pay: 300, mins: 600, lime: '#fbfaf4', limeName: 'Vôi trắng', base: ['#a99c80', '#8f8264'], side: '#b7aa8e', trim: '#6b4a33', floor: TILE[0], evap: 1, sky: 'Trời mát', flakes: 1, seed: 5, objs: [{ k: 'switch', x: 2.2, y: 1.2, w: .09, h: .13 }, { k: 'outlet', x: .3, y: .38, w: .13, h: .09 }],
-    marks: [{ t: 'text', v: 'KHOAN CẮT\nBÊ TÔNG\n09xx xxx xxx', s: 52, x: 1.42, y: 1.95, r: -.05, a: .8 }, { t: 'kid', x: .5, y: 1.12, c: '#b5322a' }, { t: 'tally', x: 2, y: .85, c: '#2b2b2b' }], props: [['stool', -.92, .72, .3], ['sandals', -.25, 1.3, .5]], guide: true },
-  { id: 'bep', who: 'nam', title: 'Gian bếp bà Năm', note: 'Ám khói, có mèo Mướp', pay: 420, mins: 380, lime: '#f8f5e8', limeName: 'Vôi trắng ngà', base: ['#a3906c', '#7f6a49'], stain: '#2c2219', smoke: 1, side: '#a8946f', trim: '#4d3323', floor: TILE[1], evap: .72, sky: 'Trời nồm, lâu khô', flakes: 5, seed: 8, cat: true, objs: [{ k: 'window', x: 1.55, y: 1.25, w: .8, h: .95, c: '#1f6470' }, { k: 'outlet', x: .22, y: .95, w: .13, h: .09 }],
-    marks: [{ t: 'tally', x: .9, y: .7, c: '#1f1f1f' }], props: [['pot', -1.02, .5], ['tea', -.35, .95], ['stool', 1.05, .55, .2]] },
-  { id: 'khach', who: 'tu', title: 'Phòng khách ông Tư', note: 'Ve vàng, bình gốm quý', pay: 560, mins: 380, lime: '#eebb52', limeName: 'Ve vàng', base: ['#b7a988', '#95876a'], side: '#c9a45c', trim: '#1f5a60', floor: TILE[2], evap: 1, sky: 'Trời mát', flakes: 6, seed: 12, kid: true, objs: [{ k: 'door', x: 1.62, y: 0, w: .84, h: 2.05, c: '#1f6470', c2: '#2a7a86' }, { k: 'clock', x: .95, y: 2.1, w: .3, h: .3 }, { k: 'switch', x: 1.42, y: 1.2, w: .09, h: .13 }],
-    marks: [{ t: 'ghost', x: .28, y: 1.85, w: .5, h: .68 }, { t: 'kid', x: .45, y: .72, c: '#2458a8' }], props: [['vase', -.62, .42], ['fan', -1.0, .85, .5], ['tea', -.1, 1.15]] },
-  { id: 'ngu', who: 'han', title: 'Phòng ngủ chị Hân', note: 'Nắng gắt, vôi khô rất lẹ', pay: 680, mins: 330, lime: '#e9b7a4', limeName: 'Ve hồng đất', base: ['#9aa3a0', '#7e8886'], side: '#cbb3a6', trim: '#ece7dc', floor: TILE[3], evap: 1.75, sky: 'Nắng gắt, mau khô', flakes: 5, seed: 21, cat: true, objs: [{ k: 'window', x: .3, y: 1.15, w: .9, h: 1.1, c: '#f1ede3' }, { k: 'frame', x: 1.75, y: 1.45, w: .42, h: .52 }, { k: 'outlet', x: 2.2, y: .36, w: .13, h: .09 }],
-    marks: [{ t: 'text', v: 'BÁN NHÀ', s: 54, x: 1.95, y: .95, c: '#3a4f8a', a: .6, r: .04 }], props: [['pot', -1.02, .6], ['box', -.35, .55, .3], ['sandals', .1, 1.35, -.4]] },
-  { id: 'cuoi', who: 'phat', title: 'Nhà cưới anh Phát', note: 'Mai rước dâu, gấp lắm', pay: 900, mins: 270, lime: '#f3a3a0', limeName: 'Ve hồng cưới', base: ['#a69a7e', '#857a5e'], side: '#d9a7a0', trim: '#7a2c22', floor: TILE[4], evap: 1.1, sky: 'Trời hanh', flakes: 7, seed: 33, cat: true, kid: true, objs: [{ k: 'door', x: .12, y: 0, w: .84, h: 2.05, c: '#8c3124', c2: '#a4402f' }, { k: 'frame', x: 1.35, y: 1.5, w: .4, h: .5 }, { k: 'clock', x: 2.05, y: 1.65, w: .28, h: .28 }, { k: 'switch', x: 1.08, y: 1.2, w: .09, h: .13 }, { k: 'outlet', x: 2.1, y: .36, w: .13, h: .09 }],
-    marks: [{ t: 'text', v: 'THÔNG CỐNG\n09xx xxx xxx', s: 44, x: 1.75, y: .98, r: .03, a: .7 }], props: [['gift', .32, .42, .3], ['gift', .02, .62, -.2], ['vase', 1.05, .5], ['fan', -.95, .8, .5]] },
-];
 const UPS = [{ id: 'choi', n: 'Chổi đót bó kỹ', d: 'Cọng đều, ít sọc, khỏi nhặt', c: 450 }, { id: 'luoi', n: 'Thùng có lưới lọc', d: 'Vôi luôn mịn, không sạn', c: 300 }, { id: 'loa', n: 'Loa kéo bolero', d: 'Chủ nhà bớt nóng 35%', c: 600 }];
 const TOOLS = [['scrape', 'Sủi'], ['spray', 'Xịt ẩm'], ['broom', 'Chổi'], ['rag', 'Giẻ lau'], ['lamp', 'Đèn']];
 
@@ -45,18 +32,7 @@ function speak(txt, who) {
 }
 
 // ---------- trạng thái ----------
-// Độ khó từng nhà. Màn đầu chỉ để làm quen.
-// sim: cap = một lần nhúng đi được bao xa, rich = vôi che khoẻ cỡ nào, half = nửa bề rộng chổi,
-//      dipMax = nhúng đầy tối đa, quick = vung nhanh cỡ nào vôi vẫn ăn
-// forgive: phần lỗi bị tính điểm, hurt: mất kiên nhẫn, nag: giây giữa hai lần càu nhàu lỗi vặt (0 = không càu nhàu)
-const EASE = {
-  tro: { sim: { cap: 3.6, rich: 2.1, half: 28, dipMax: 1.04, quick: 9, sink: 0 }, lemFree: 320, forgive: .35, hurt: .25, nag: 0 },
-  bep: { sim: { cap: 2.9, rich: 1.8, half: 25, dipMax: 1.08, quick: 8, sink: .5 }, lemFree: 150, forgive: .6, hurt: .45, nag: 24 },
-  khach: { sim: { cap: 2.6, rich: 1.65, half: 23, dipMax: 1.15, quick: 7 }, lemFree: 100, forgive: .75, hurt: .6, nag: 20 },
-  ngu: { sim: { cap: 2.4, rich: 1.55, half: 22, dipMax: 1.22, quick: 6.5 }, lemFree: 60, forgive: .85, hurt: .7, nag: 16 },
-  cuoi: { sim: { cap: 2.2, rich: 1.5, half: 22, dipMax: 1.25, quick: 6.5 }, lemFree: 40, forgive: .95, hurt: .8, nag: 14 },
-};
-const ease = () => EASE[G.job.id];
+const ease = () => EASE[G.job.tier];
 const sim = new Sim(); let sc; const G = window.G = { state: 'title', tool: 'broom', job: JOBS[0], sim }; const ptr = { down: false, x: 0, y: 0, px: 0, py: 0, off: 0, bucket: false };
 const wipe = f => { const w = $('wipe'); w.className = ''; void w.offsetWidth; w.className = 'go'; burst(1400, .5, .16, .5); setTimeout(f, 420); clearTimeout(wipe.t); wipe.t = setTimeout(() => w.className = '', 1100); };
 let sel = 0;
@@ -79,11 +55,11 @@ function setTool(t) { G.tool = t; document.querySelectorAll('#tools [data-t]').f
 function masks(j) { return [{ x: 0, y: 0, w: 2.6, h: .1, soft: true }, { x: 0, y: 2.74, w: 2.6, h: .06, soft: true }, ...j.objs]; }
 function setup(job, o) {
   if (sc) { G.kidRun = null; G.shakeAt = null; G.catShake = 0; sc.hideKid(); sc.hideOwner(); sc.cat.rotation.x = 0; }
-  G.job = job; G.opt = o; sim.reset({ masks: masks(job), flakes: job.flakes, evap: job.evap, mix: o.mix, filtered: o.filter || S.up.luoi, picked: o.pick || S.up.choi, tape: o.tape, goodBroom: S.up.choi, seed: job.seed + 40, ...EASE[job.id].sim }); sc.build(job, o);
+  G.job = job; G.opt = o; sim.reset({ masks: masks(job), flakes: job.flakes, evap: job.evap, mix: o.mix, filtered: o.filter || S.up.luoi, picked: o.pick || S.up.choi, tape: o.tape, goodBroom: S.up.choi, seed: job.seed + 40, ...EASE[job.tier].sim }); sc.build(job, o);
 }
 function start(job, o) {
   audio(); setup(job, o); Object.assign(G, { state: 'play', time: 0, clock: (o.filter && !S.up.luoi ? 10 : 0) + (o.pick && !S.up.choi ? 8 : 0) + (o.tarp ? 4 : 0) + (o.tape ? 6 : 0), pat: 100, tip: 0, combo: 0, cost: (o.tarp ? 15 : 0) + (o.tape ? 10 : 0), idle: 0, lemAcc: 0, late: false, coat: 0, scraped: 0, catHit: 0, debt: null, catT: rnd(28, 50), kidT: rnd(45, 75), redo: 0, sprayed: 0, bud: 6 });
-  for (const k in cool) delete cool[k]; $('title').hidden = $('prep').hidden = $('res').hidden = true; $('hf').innerHTML = faceSVG(PEOPLE[job.who]); $('hud').hidden = $('bar').hidden = false; $('jn').textContent = job.title; setTool(sim.blobs.length ? 'scrape' : 'broom'); Tut.begin(); hud(); sc.resize(); say('hello', 'happy', 5);
+  for (const k in cool) delete cool[k]; $('title').hidden = $('prep').hidden = $('res').hidden = true; $('hf').innerHTML = faceSVG(PEOPLE[job.who]); $('hud').hidden = $('bar').hidden = false; $('jn').textContent = job.title; setTool(sim.blobs.length ? 'scrape' : 'broom'); Tut.begin(); hud(); sc.resize(); if (job.hello) own(job.hello, 'happy', 5); else say('hello', 'happy', 5);
 }
 
 // ---------- khung hình ----------
@@ -174,7 +150,7 @@ function kidMove(dt) { // chạy vô 1,6 s, đập tường, chạy biến
 }
 function kidShoo(sx, sy) { // chạm trúng khi nó chưa tới tường thì đuổi được
   const k = G.kidRun; if (!k || k.phase !== 'in') return false; const [a, b] = sc.project(k.px, .6, k.pz); if (Math.hypot(sx - a, sy - b) > Math.max(48, sc.ppm * .38)) return false;
-  k.phase = 'out'; k.t = 0; k.fx = k.px; k.fz = k.pz; FX.good(); G.pat = mTot(G.pat + 4); pop('Đi chỗ khác chơi!', a, b, 'gold'); own(`Ừ, đuổi nó đi giùm ${PEOPLE[G.job.who].t}.`, 'happy', 2.4); return true;
+  k.phase = 'out'; k.t = 0; k.fx = k.px; k.fz = k.pz; FX.good(); Career.event('ti'); G.pat = mTot(G.pat + 4); pop('Đi chỗ khác chơi!', a, b, 'gold'); own(`Ừ, đuổi nó đi giùm ${PEOPLE[G.job.who].t}.`, 'happy', 2.4); return true;
 }
 const GUIDE = () => {
   const L = sim.load, left = sim.blobs.filter(b => !b.gone).length, p = sim.prog;
@@ -216,7 +192,7 @@ function tick(dt) {
   sc.fanOn = G.state === 'break' || G.job.id === 'khach'; sc.poseBroom(st, dt); sc.stepDrops(dt, hitDrop); shake = Math.max(0, shake - dt); $('gl').style.transform = shake ? `translate(${rnd(-5, 5) * shake * 3}px,${rnd(-4, 4) * shake * 3}px)` : ''; TeaBreak.frame(dt) || sc.render(dt, G.time);
   if (G.state !== 'title') { gauge(); if ((hudT += dt) > .15 && G.state !== 'prep') { hudT = 0; hud(); } } Tut.tick(dt); ptr.px = ptr.x; ptr.py = ptr.y;
 }
-function goBreak() { if (G.state !== 'play') return; if (sim.prog.wet < .004) { pop('Tường khô rồi, quét tiếp', innerWidth / 2, 220); return; } endStroke(); G.state = 'break'; $('tea').hidden = false; say('tea', 'ok', 3); TeaBreak.enter(); }
+function goBreak() { if (G.state !== 'play') return; if (sim.prog.wet < .004) { pop('Tường khô rồi, quét tiếp', innerWidth / 2, 220); return; } endStroke(); G.state = 'break'; $('tea').hidden = false; say('tea', 'ok', 3); TeaBreak.enter(); Career.event('tra'); }
 function endBreak() { G.state = 'play'; G.idle = 0; $('tea').hidden = true; FX.good(); TeaBreak.leave(); }
 function fired() { hiss(900, 0); G.state = 'over'; clearActors(); sc.setOwner(G.job.who); sc.broom.visible = false; own(line('quit', G.job.who), 'rage', 6); FX.bad(); shake = .6; setTimeout(() => result(null), 2600); }
 
@@ -250,33 +226,38 @@ function result(R) {
     rows.push(['Độ phủ', r.miss > .02 ? `${Math.round(r.miss * 100)}% còn lòi tường cũ` : 'Kín hết', cut(k.cover, .4)], ['Đều màu', k.even > .8 ? 'Phẳng, không loang' : k.even > .5 ? 'Hơi loang' : 'Chỗ đậm chỗ nhạt', cut(k.even, .25)], ['Mặt tường', [r.runs && `${r.runs} vệt chảy`, r.crack > .01 && 'nứt chân chim', r.holes > 5 && 'tróc mảng', r.straws && `${r.straws} cọng đót`, r.wet > .04 && 'còn ướt'].filter(Boolean).join(', ') || 'Mịn', cut(k.runs * .8 + k.neat * .2, .2)], ['Lem gỗ, ổ điện', r.lem > 4 ? `${Math.round(r.lem)} cm²` : 'Sạch', cut(k.lem, .15)], ['Sàn nhà', fl > 8 ? `Dính ${Math.round(fl)} cm²` : 'Sạch bong', cut(k.floor, .18)]);
     if (R.spots) rows.push(['Dính đồ đạc', `${R.spots} vết`, -10 * Math.min(8, R.spots)]); if (G.catHit) rows.push(['Tắm cho mèo Mướp', '', -20]); const lt = G.clock - j.mins; if (lt > 1) rows.push(['Trễ hẹn', `${Math.round(lt)} phút`, -Math.min(120, Math.ceil(lt / 10) * 10)]); if (G.tip) rows.push(['Tiền trà nước', 'Quét đẹp tay', G.tip]); if (stars === 3) rows.push(['Chủ nhà thưởng', '', Math.round(P * .15 / 5) * 5]); if (G.cost) rows.push(['Bạt, băng keo', '', -G.cost]); pay = Math.max(0, rows.reduce((a, b) => a + b[2], 0));
   }
-  G.payout = pay; G.rs = stars; $('rf').innerHTML = faceSVG(PEOPLE[j.who]); $('rf').className = 'face ' + (!R ? 'rage' : ['rage', 'ok', 'happy', 'happy'][stars]); const q = R ? line('end' + stars, j.who) : line('quit', j.who); $('rq').textContent = q; speak(q, j.who);
+  G.paid = false; G.payout = pay; G.rs = stars; G.last = R; Career.result(R); $('rf').innerHTML = faceSVG(PEOPLE[j.who]); $('rf').className = 'face ' + (!R ? 'rage' : ['rage', 'ok', 'happy', 'happy'][stars]); const q = R ? line('end' + stars, j.who) : line('quit', j.who); $('rq').textContent = q; speak(q, j.who);
   requestAnimationFrame(fit); $('rs').textContent = R ? `${R.s} điểm` : 'Bị cho nghỉ'; $('seal').innerHTML = !R ? 'ĐUỔI<br>THỢ' : ['CHƯA<br>ĐẠT', 'TẠM<br>ĐƯỢC', 'ĐẠT', 'XUẤT<br>SẮC'][stars]; $('rst').innerHTML = [0, 1, 2].map(i => starSVG(i < stars)).join(''); $('rst').setAttribute('aria-label', `${stars} trên 3 sao`); for (let i = 0; i < stars; i++) setTimeout(() => FX.star(i), 330 + i * 250); setTimeout(() => FX.plop(), 1250);
   $('rows').innerHTML = rows.map(a => `<li><span>${a[0]}<small>${a[1]}</small></span><b class="${a[2] < 0 ? 'neg' : a[2] ? '' : 'nil'}">${a[2] < 0 ? '−' : a[2] > 0 ? '+' : ''}${a[2] ? vnd(Math.abs(a[2])) : R ? 'không trừ' : '0k'}</b></li>`).join(''); { const t0 = performance.now(), f = t => { const k = clamp((t - t0 - 500) / 900); $('sum').textContent = (pay < 0 ? '−' : '') + vnd(Math.abs(pay) * k); if (k < 1 && G.state === 'result') requestAnimationFrame(f); }; f(t0 + 1e4); if (pay > 0) requestAnimationFrame(f); } $('fix').hidden = !R || stars === 3; $('fix').textContent = stars ? 'Xin sửa thêm' : 'Quét lại'; $('take').textContent = R ? 'Nhận tiền' : 'Về nhà'; $('again').hidden = !!R; $('res').hidden = false; $('res').scrollTop = 0;
 }
 function fix() { sc.hideOwner(); $('res').hidden = true; $('hud').hidden = $('bar').hidden = false; G.state = 'play'; G.idle = 0; G.pat = Math.max(35, G.pat); setTool('broom'); hud(); }
-function take() { S.money = Math.max(0, S.money + G.payout); S.stars[G.job.id] = Math.max(S.stars[G.job.id] || 0, G.rs); save(); if (G.payout > 0) FX.cash(); if (G.rs && sel < JOBS.length - 1 && JOBS[sel].id === G.job.id) sel++; wipe(title); }
+function take() { if (G.paid) return; G.paid = true; // bấm đúp không được trả hai lần
+  const was = Career.total(); S.money = Math.max(0, S.money + G.payout); S.stars[G.job.id] = Math.max(S.stars[G.job.id] || 0, G.rs); sel = Career.after(JOBS.indexOf(G.job), G.rs); S.area = JOBS[sel].area; Career.take(G.last, was); save(); if (G.payout > 0) FX.cash(); wipe(title); }
 
 // ---------- màn chọn nhà, pha vôi ----------
-const unlocked = i => !i || (S.stars[JOBS[i - 1].id] || 0) > 0;
+const unlocked = i => Career.canPlay(i), houses = () => Career.inArea(JOBS[sel].area); // băng chuyền chỉ bày nhà của một khu; sel là số thứ tự trong JOBS
 const fitTitle = () => { const H = innerHeight; sc.resize(Math.round(H * .1), Math.round(H * .3)); }, fitPrep = () => sc.resize(24, Math.round(innerHeight * .5));
-function pickJob(i, go) { sel = clamp(i, 0, JOBS.length - 1); const L = $('jobs'), e = L.children[sel]; if (go !== false) L.scrollTo({ left: e.offsetLeft - (L.clientWidth - e.offsetWidth) / 2, behavior: go }); [...L.children].forEach((c, k) => c.classList.toggle('sel', k === sel)); $('take0').disabled = !unlocked(sel); $('take0').textContent = unlocked(sel) ? `Nhận việc ${vnd(JOBS[sel].pay)}` : 'Chưa mở'; $('prevJ').disabled = !sel; $('nextJ').disabled = sel === JOBS.length - 1; }
+function pickJob(i, go) { sel = clamp(i, 0, JOBS.length - 1); const L = $('jobs'), e = $('job' + sel), h = houses(); if (go !== false) L.scrollTo({ left: e.offsetLeft - (L.clientWidth - e.offsetWidth) / 2, behavior: go }); [...L.children].forEach(c => c.classList.toggle('sel', c === e)); $('take0').disabled = !unlocked(sel); $('take0').textContent = unlocked(sel) ? `Nhận việc ${vnd(JOBS[sel].pay)}` : 'Chưa mở'; $('prevJ').disabled = sel === h[0]; $('nextJ').disabled = sel === h[h.length - 1]; }
+const stepJob = d => { const h = houses(), i = h[h.indexOf(sel) + d]; if (i !== undefined) pickJob(i, 'smooth'); };
 function shop() { $('ups').innerHTML = UPS.map(u => `<div class="paper">${ico({ choi: 'broom', luoi: 'filter', loa: 'loa' }[u.id])}<span><strong>${u.n}</strong><small>${u.d}</small></span><button class="btn gold" data-u="${u.id}" id="up-${u.id}" ${S.up[u.id] || S.money < u.c ? 'disabled' : ''}>${S.up[u.id] ? 'Đã sắm' : vnd(u.c)}</button></div>`).join(''); $('cash').innerHTML = ico('coin') + `<span>${vnd(S.money)}</span>`; }
+function jobCards() {
+  $('jobs').innerHTML = houses().map(i => { const j = JOBS[i], s = S.stars[j.id] || 0, ok = unlocked(i); return `<button class="job" data-j="${i}" id="job${i}" aria-label="${j.title}"><span class="art">${cardArt(j)}</span>${ok ? '' : `<span class="lk">${ico('lock')}</span>`}<span class="ss" role="img" aria-label="${s} trên 3 sao">${[0, 1, 2].map(k => starSVG(k < s)).join('')}</span><span class="nm">${j.title}</span><span class="nt">${ok ? j.note : Career.why(i)}</span></button>`; }).join(''); Career.render(JOBS[sel].area);
+}
 function title() {
-  G.state = 'title'; G.job = JOBS[0]; for (const i of ['prep', 'res', 'hud', 'bar', 'load', 'tea', 'hint', 'shop', 'guide']) $(i).hidden = true; $('own').className = ''; $('title').hidden = false; shop();
-  $('jobs').innerHTML = JOBS.map((j, i) => { const s = S.stars[j.id] || 0, ok = unlocked(i); return `<button class="job" data-j="${i}" id="job${i}" aria-label="${j.title}"><span class="art">${cardArt(j)}</span>${ok ? '' : `<span class="lk">${ico('lock')}</span>`}<span class="ss" role="img" aria-label="${s} trên 3 sao">${[0, 1, 2].map(k => starSVG(k < s)).join('')}</span><span class="nm">${j.title}</span><span class="nt">${ok ? j.note : 'Đạt 1 sao ở nhà trước để mở'}</span></button>`; }).join('');
-  sc.build({ ...JOBS[0], props: [['stool', -.98, .6, .3], ['pot', 1.0, .5]] }, { tarp: false }); sim.reset({ masks: masks(JOBS[0]), flakes: 0, mix: 2.2, seed: 9 }); demo.x = 30; demo.y = 60; demo.d = 1; setTool('broom'); fitTitle(); pickJob(sel, 'instant');
+  G.state = 'title'; G.job = JOBS[0]; for (const i of ['prep', 'res', 'hud', 'bar', 'load', 'tea', 'hint', 'shop', 'guide', 'ach']) $(i).hidden = true; $('own').className = ''; $('title').hidden = false; shop();
+  jobCards();
+  sc.build({ ...JOBS[0], props: [['stool', -.98, .6, .3], ['pot', 1.0, .5]] }, { tarp: false }); sim.reset({ masks: masks(JOBS[0]), flakes: 0, mix: 2.2, seed: 9 }); demo.x = 30; demo.y = 60; demo.d = 1; setTool('broom'); fitTitle(); pickJob(sel, 'instant'); if (Career.title()) fit();
 }
 const MIX = m => m < 1.7 ? ['Đặc sệt', 'Che nhanh nhưng dễ sọc, khô xong nứt chân chim'] : m < 2.2 ? ['Hơi đặc', 'Che tốt, quét mỏng tay thôi'] : m <= 3.2 ? ['Vừa tay', 'Sánh như sữa, hai lớp là kín'] : m <= 4.3 ? ['Hơi loãng', 'Dễ quét, chắc phải ba lớp'] : ['Loãng như nước gạo', 'Chảy ròng ròng, quét hoài không trắng'];
 function prep(j) {
-  audio(); G.state = 'prep'; G.job = j; $('title').hidden = true; $('prep').hidden = false; $('prep').scrollTop = 0; const p = S.prep?.v === 2 ? S.prep : { mix: 2.6, filter: true, pick: true, tarp: false, tape: false }; $('pt').textContent = j.title; $('pn').textContent = `${j.limeName}. ${j.sky}. ${j.flakes} mảng vôi cũ bị rộp. Xong trước ${(480 + j.mins) / 60 | 0}:${String((480 + j.mins) % 60).padStart(2, '0')}.` + Tut.prepNote(j); $('mix').value = p.mix; for (const k of ['filter', 'pick', 'tarp', 'tape']) $(k).checked = p[k]; mixUI(); fit(); setup(j, { mix: 2.6 }); setTool('broom'); Object.assign(st, { x: .1, y: 1.1, z: .25, press: false, dip: 0 }); fitPrep();
+  audio(); G.state = 'prep'; G.job = j; S.area = j.area; S.last = j.id; $('title').hidden = true; $('prep').hidden = false; $('prep').scrollTop = 0; const p = S.prep?.v === 2 ? S.prep : { mix: 2.6, filter: true, pick: true, tarp: false, tape: false }; $('pt').textContent = j.title; $('pn').textContent = `${j.limeName}. ${j.sky}. ${j.flakes} mảng vôi cũ bị rộp. Xong trước ${(480 + j.mins) / 60 | 0}:${String((480 + j.mins) % 60).padStart(2, '0')}.` + Tut.prepNote(j); $('mix').value = p.mix; for (const k of ['filter', 'pick', 'tarp', 'tape']) $(k).checked = p[k]; mixUI(); fit(); setup(j, { mix: 2.6 }); setTool('broom'); Object.assign(st, { x: .1, y: 1.1, z: .25, press: false, dip: 0 }); fitPrep();
 }
 function mixUI() { const m = +$('mix').value, [a, b] = MIX(m); $('mv').textContent = `1 vôi : ${m.toLocaleString('vi-VN')} nước`; $('md').textContent = `${a}. ${b}.`; $('limeY').setAttribute('transform', `translate(0 ${(24 + 62 * (m - 1) / 5).toFixed(1)})`); }
 const readPrep = () => ({ v: 2, mix: +$('mix').value, filter: $('filter').checked, pick: $('pick').checked, tarp: $('tarp').checked, tape: $('tape').checked });
 
 // ---------- co bảng cho vừa màn hình, khỏi phải cuộn ----------
 function fit() {
-  for (const [o, i, extra] of [['res', '#res .in', 0], ['shop', '#shop .board', 40], ['prep', '#prep .board', 46], ['guide', '#guide .board', 40]]) {
+  for (const [o, i, extra] of [['res', '#res .in', 0], ['shop', '#shop .board', 40], ['prep', '#prep .board', 46], ['guide', '#guide .board', 40], ['ach', '#ach .board', 40], ['promo', '#promo .board', 40]]) {
     const box = $(o), el = document.querySelector(i); el.style.zoom = ''; el.style.minHeight = ''; if (box.hidden) continue;
     if (o === 'res') el.style.minHeight = '0';
     const room = o === 'prep' ? innerHeight : box.clientHeight;
@@ -294,14 +275,16 @@ function boot(d) {
   g.addEventListener('pointerdown', e => { audio(); if (ac?.state === 'suspended') ac.resume(); if (ptr.down && e.pointerId !== ptr.id) return; ptr.id = e.pointerId; try { g.setPointerCapture(e.pointerId); } catch (x) { } pt(e); ptr.px = ptr.x; ptr.py = ptr.y; ptr.off = e.pointerType === 'mouse' ? 22 : 62; ptr.down = true; G.lt = null; ptr.bucket = G.state === 'play' && inBucket(ptr.x, ptr.y); if (G.state === 'play' && kidShoo(ptr.x, ptr.y)) ptr.down = false; });
   g.addEventListener('pointermove', e => { if (e.pointerId === ptr.id || !ptr.down) pt(e); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) g.addEventListener(k, e => { if (e.pointerId === ptr.id) ptr.down = false; }); g.addEventListener('contextmenu', e => e.preventDefault()); g.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   $('tools').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) setTool(b.dataset.t); }); $('teaB').onclick = goBreak; $('stopTea').onclick = endBreak; $('chk').onclick = inspect; $('fix').onclick = fix; $('take').onclick = take; $('again').onclick = () => wipe(() => { $('res').hidden = true; prep(G.job); }); $('quit').onclick = () => { hiss(900, 0); wipe(title); }; $('back').onclick = () => wipe(title);
-  $('take0').onclick = () => { audio(); if (unlocked(sel)) wipe(() => prep(JOBS[sel])); }; $('prevJ').onclick = () => pickJob(sel - 1, 'smooth'); $('nextJ').onclick = () => pickJob(sel + 1, 'smooth'); $('shopB').onclick = () => { audio(); shop(); $('shop').hidden = false; fit(); }; $('shopX').onclick = () => $('shop').hidden = true;
-  let scT; $('jobs').addEventListener('scroll', () => { clearTimeout(scT); scT = setTimeout(() => { const L = $('jobs'), m = L.scrollLeft + L.clientWidth / 2; let b = 0, bd = 1e9; [...L.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (d < bd) { bd = d; b = i; } }); if (b !== sel) pickJob(b, false); }, 60); }, { passive: true });
-  $('jobs').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) { audio(); const i = +b.dataset.j; if (i !== sel) pickJob(i, 'smooth'); else if (unlocked(i)) wipe(() => prep(JOBS[i])); } }); $('ups').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; const u = UPS.find(u => u.id === b.dataset.u); if (S.money >= u.c && !S.up[u.id]) { audio(); S.money -= u.c; S.up[u.id] = true; save(); FX.cash(); shop(); } });
+  $('take0').onclick = () => { audio(); if (unlocked(sel)) wipe(() => prep(JOBS[sel])); }; $('prevJ').onclick = () => stepJob(-1); $('nextJ').onclick = () => stepJob(1); $('achB').onclick = () => { audio(); Career.open(); fit(); };
+  $('areas').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; audio(); sel = Career.pickIn(b.dataset.a); jobCards(); pickJob(sel, 'instant'); }); $('shopB').onclick = () => { audio(); shop(); $('shop').hidden = false; fit(); }; $('shopX').onclick = () => $('shop').hidden = true;
+  let scT; $('jobs').addEventListener('scroll', () => { clearTimeout(scT); scT = setTimeout(() => { const L = $('jobs'), m = L.scrollLeft + L.clientWidth / 2; let b = 0, bd = 1e9; [...L.children].forEach(c => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (d < bd) { bd = d; b = +c.dataset.j; } }); if (b !== sel) pickJob(b, false); }, 60); }, { passive: true });
+  $('jobs').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) { audio(); const i = +b.dataset.j; if (i !== sel) pickJob(i, 'smooth'); else if (unlocked(i)) wipe(() => prep(JOBS[i])); } }); $('ups').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; const u = UPS.find(u => u.id === b.dataset.u); if (S.money >= u.c && !S.up[u.id]) { audio(); S.money -= u.c; S.up[u.id] = true; save(); FX.cash(); shop(); Career.check(); } });
   $('snd').onclick = () => { S.sound = !S.sound; save(); if (S.sound) audio(); else { hiss(900, 0); if (swG) swG.gain.value = 0; try { speechSynthesis.cancel(); } catch (e) { } } $('snd').innerHTML = ico(S.sound ? 'on' : 'off'); };
   $('mix').oninput = mixUI; $('go').onclick = () => { S.prep = readPrep(); save(); wipe(() => start(G.job, S.prep)); };
   $('c1').onclick = () => { G.debt = G.time + 16; $('chips').hidden = true; say('r_lau', 'ok', 2.2); if (G.about !== 'run') setTool('rag'); }; $('c2').onclick = () => { $('chips').hidden = true; if (Math.random() < .4) { G.pat = mTot(G.pat + 7); say('r_art_ok', 'happy', 2.6); } else { G.pat = mTot(G.pat - 3); say('r_art_no', 'rage', 2.6); } };
-  addEventListener('keydown', e => { if (G.state === 'title' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); pickJob(sel + (e.key === 'ArrowLeft' ? -1 : 1), 'smooth'); } if (G.state !== 'play') return; const i = '12345'.indexOf(e.key); if (i >= 0) setTool(TOOLS[i][0]); }); addEventListener('resize', () => { fit(); if (G.state === 'title') fitTitle(); else if (G.state === 'prep') fitPrep(); else sc.resize(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { ptr.down = false; hiss(900, 0); } });
+  addEventListener('keydown', e => { if (G.state === 'title' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); stepJob(e.key === 'ArrowLeft' ? -1 : 1); } if (G.state !== 'play') return; const i = '12345'.indexOf(e.key); if (i >= 0) setTool(TOOLS[i][0]); }); addEventListener('resize', () => { fit(); if (G.state === 'title') { fitTitle(); pickJob(sel, 'instant'); } else if (G.state === 'prep') fitPrep(); else sc.resize(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { ptr.down = false; hiss(900, 0); } });
   TeaBreak.init({ G, sim, wipe, pop, say, FX, tone, burst, hurt: () => ease().hurt, loa: () => !!S.up.loa });
+  Career.init({ G, save, S: () => S }); sel = Career.home(); $('achB').innerHTML = ico('cup');
   Tut.init({ G, sim, save, fit, S: () => S }); $('kid').innerHTML = KID; title();
   // model Blender nap sau, xong thi dung lai phong cho dung do
   assetReady(() => { if ((G.state === 'title' || G.state === 'prep') && sc.lastJob) sc.build(sc.lastJob, sc.lastOpt); });
