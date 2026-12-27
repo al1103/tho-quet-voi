@@ -20,7 +20,7 @@ function makeNoise(seed) {
 class Sim {
   constructor() {
     for (const k of ['W', 'P', 'D', 'M', 'C', 'F', 'A']) this[k] = new Float32Array(N);
-    this.K = new Uint8Array(N);           // 0 tường, 1 đồ gỗ / ổ điện / chân tường
+    this.K = new Uint8Array(N);           // 0 tường, 1 đồ gỗ / ổ điện, 2 phào chân tường / mép trần (lem không sao)
     this.T = new Uint8Array(N);           // có dán băng keo
     this.R = new Uint8Array(N);           // vệt chảy: 1 còn ướt, 2 đã khô chết
     this.B = new Uint8Array(N);           // thuộc mảng bong số mấy
@@ -33,7 +33,10 @@ class Sim {
     for (let i = 0; i < this.nc; i++) { this.ox[i] = (i / (this.nc - 1) * 2 - 1) * this.half; this.oa[i] = (Math.random() - .5) * 7; }
     this.reset({});
   }
-  reset({ masks = [], flakes = 0, evap = 1, mix = 2.6, filtered = true, picked = true, tape = false, goodBroom = false, seed = 3 }) {
+  reset({ masks = [], flakes = 0, evap = 1, mix = 2.6, filtered = true, picked = true, tape = false, goodBroom = false, seed = 3, cap = 1, rich = 1, half = 18, dipMax = 1.55, quick = 4.2, sink = 1 }) {
+    // độ dễ: cap = một lần nhúng đi được bao xa, rich = vôi che khoẻ cỡ nào, half = nửa bề rộng chổi, dipMax = nhúng đầy tối đa
+    this.cap = cap; this.quick = quick; this.sink = sink; this.rich = rich; this.dipMax = dipMax; this.half = half;
+    for (let i = 0; i < this.nc; i++) this.ox[i] = (i / (this.nc - 1) * 2 - 1) * half;
     for (const k of ['W', 'P', 'D', 'M', 'C', 'F', 'K', 'T', 'R', 'B', 'H']) this[k].fill(0);
     this.evap = evap; this.setMix(mix); this.filtered = filtered; this.picked = picked; this.vari = goodBroom ? .11 : .2;
     this.settle = 0; this.drips = []; this.ev = []; this.phase = 0; this.ang = 0; this.L.fill(0); this.straws = [];
@@ -42,14 +45,14 @@ class Sim {
     for (const m of masks) {
       const x0 = Math.round(m.x / CS), x1 = Math.round((m.x + m.w) / CS), y0 = Math.round(m.y / CS), y1 = Math.round((m.y + m.h) / CS);
       for (let y = Math.max(0, y0); y < Math.min(NY, y1); y++) for (let x = Math.max(0, x0); x < Math.min(NX, x1); x++) {
-        const c = y * NX + x; this.K[c] = 1;
+        const c = y * NX + x; this.K[c] = m.soft ? 2 : 1;
         if (tape && Math.min(x - x0, x1 - 1 - x, y - y0, y1 - 1 - y) < 14) this.T[c] = 1;
       }
     }
     this.blobs = [];
     let guard = 0;
     while (this.blobs.length < flakes && guard++ < 400) {
-      const bx = 30 + Math.random() * (NX - 60), by = 50 + Math.random() * (NY - 90), r = 11 + Math.random() * 17;
+      const bx = 30 + Math.random() * (NX - 60), by = 50 + Math.random() * (NY * .7 - 50), r = 11 + Math.random() * 17;
       if (this.K[(by | 0) * NX + (bx | 0)] || this.blobs.some(b => Math.hypot(b.x - bx, b.y - by) < b.r + r + 12)) continue;
       const b = { x: bx, y: by, r, n: 0, left: 0, paint: 0, t: 0, gone: false }, id = this.blobs.length + 1, a1 = Math.random() * 6, a2 = Math.random() * 6;
       for (let y = by - r * 1.4 | 0; y < by + r * 1.4; y++) for (let x = bx - r * 1.4 | 0; x < bx + r * 1.4; x++) {
@@ -81,7 +84,7 @@ class Sim {
       this.settle = Math.max(0, this.settle - dt * .75);
       for (let i = 0; i < this.nc; i++) if (this.L[i] > .92) this.L[i] += (.92 - this.L[i]) * Math.min(1, dt * 5);
     }
-    if (this.load < 1.5) for (let i = 0; i < this.nc; i++) this.L[i] = Math.min(1.55, this.L[i] + dt * (move > .25 ? (this.L[i] < .85 ? 1 : 0) : 1.05));
+    if (this.load < this.dipMax - .01) for (let i = 0; i < this.nc; i++) this.L[i] = Math.max(this.L[i], Math.min(this.dipMax, this.L[i] + dt * (move > .25 ? (this.L[i] < .85 ? 1.3 : 0) : 1.4)));
   }
   // kéo chổi từ (x0,y0) tới (x1,y1) tính bằng ô, trong dt giây
   stroke(x0, y0, x1, y1, dt) {
@@ -90,7 +93,7 @@ class Sim {
       let a = Math.atan2(dy, dx) + Math.PI / 2, df = a - this.ang; df -= Math.PI * Math.round(df / Math.PI);
       this.ang += df * Math.min(1, d / 14);
     }
-    const n = Math.max(1, Math.ceil(d / .85)), q = (d < .4 ? .12 : .5) / (1 + (out.speed / 4.2) ** 2), ca = Math.cos(this.ang), sa = Math.sin(this.ang);
+    const n = Math.max(1, Math.ceil(d / .85)), q = (d < .4 ? .12 : .5) / (1 + (out.speed / this.quick) ** 2), ca = Math.cos(this.ang), sa = Math.sin(this.ang);
     const conc = this.concBrush ?? this.conc;
     for (let s = 1; s <= n; s++) {
       const px = x0 + dx * s / n, py = y0 + dy * s / n;
@@ -103,7 +106,7 @@ class Sim {
     }
     if (d < .4 && this.load > .55) for (let i = 0; i < this.nc; i++) { // ấn chổi đứng yên: nước vôi ứa ra
       const ix = Math.round(this.cx[i]), iy = Math.round(this.cy[i]); if (ix < 1 || iy < 1 || ix >= NX - 1 || iy >= NY - 1) continue;
-      const c = iy * NX + ix, w = dt * 1.6 * this.L[i]; this.W[c] += w; this.P[c] += w * conc * .8; this.L[i] -= w / 60;
+      const c = iy * NX + ix, w = dt * 1.6 * this.L[i]; this.W[c] += w; this.P[c] += w * conc * .8 * this.rich; this.L[i] -= w / (60 * this.cap);
     }
     const mid = this.nc >> 1;
     if (out.painted) {
@@ -117,19 +120,19 @@ class Sim {
   touch(x, y, i, q, conc, out) {
     if (x < 0 || y < 0 || x >= NX || y >= NY) { out.over++; return; }
     const c = y * NX + x, L = this.L[i], W = this.W[c];
-    if (this.K[c] && !this.T[c] && L > .05) out.lem++;
+    if (this.K[c] === 1 && !this.T[c] && L > .05) out.lem++;
     const tgt = this.cf[i] * (1.5 * L / (.35 + L) + 1.95 * Math.max(0, L - 1)) * (this.K[c] ? 1 : 1 + .55 * (1 - this.M[c]) * (this.A[c] - 1));
     if (this.R[c] === 1) this.R[c] = 0;                     // còn ướt thì quét lại là tan vệt chảy
     if (W < .28 && this.P[c] > .03 && L < 1.2) {            // màng đang se mặt: chổi kéo lôi đi
-      const t = this.P[c] * q * .3 * this.cf[i]; this.P[c] -= t; this.L[i] += t / 900;
+      const t = this.P[c] * q * .3 * this.cf[i]; this.P[c] -= t; this.L[i] += t / (900 * this.cap);
     }
     if (this.D[c] > .1 && this.C[c] < .55) this.D[c] -= this.D[c] * q * .22 * (1 - this.C[c]) * this.cf[i]; // lớp dưới chưa chín
     if (W < tgt) {
       const dw = Math.min((tgt - W) * q * .8, L * 5); if (dw <= 0) return;
-      this.W[c] += dw; const pig = dw * conc * .8, grab = this.K[c] ? 0 : .42 * (1 - this.M[c]) * Math.min(1, this.A[c]);
-      this.D[c] += pig * grab; this.P[c] += pig * (1 - grab); this.L[i] = Math.max(0, L - dw * (1.6 - .6 * this.M[c]) / 900); out.painted++ // tường khô hút nước, chổi cạn nhanh hơn;
-    } else {
-      const dw = (W - tgt) * q * .55, pf = this.P[c] / W; this.W[c] -= dw; this.P[c] -= dw * pf; if (L < 1.4) this.L[i] += dw / 900;
+      this.W[c] += dw; const pig = dw * conc * .8 * this.rich, grab = this.K[c] ? 0 : .42 * (1 - this.M[c]) * Math.min(1, this.A[c]);
+      this.D[c] += pig * grab; this.P[c] += pig * (1 - grab); this.L[i] = Math.max(0, L - dw * (1.6 - .6 * this.M[c]) / (900 * this.cap)); out.painted++ // tường khô hút nước, chổi cạn nhanh hơn;
+    } else if (W > 0) {
+      const dw = (W - tgt) * q * .55, pf = this.P[c] / W; this.W[c] -= dw; this.P[c] -= dw * pf; if (L < 1.4) this.L[i] += dw / (900 * this.cap);
       if (L > .08) out.painted++;
     }
   }
@@ -137,7 +140,7 @@ class Sim {
     let lem = 0;
     for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) {
       if (i < 0 || j < 0 || i >= NX || j >= NY) continue; const d = Math.hypot(i - x, j - y); if (d > r) continue;
-      const c = j * NX + i, a = w * (1 - d / r * .6); this.W[c] += a; this.P[c] += a * conc * .8; if (this.K[c] && !this.T[c]) lem++;
+      const c = j * NX + i, a = w * (1 - d / r * .6); this.W[c] += a; this.P[c] += a * conc * .8 * this.rich; if (this.K[c] === 1 && !this.T[c]) lem++;
     }
     return lem;
   }
@@ -158,7 +161,7 @@ class Sim {
         if (this.F[c]) { this.F[c] = 0; chips++; const b = this.blobs[this.B[c] - 1]; if (b) { b.left--; if (b.left < b.n * .15 && !b.gone) { b.gone = true; this.ev.push({ t: 'scraped', x: b.x, y: b.y }); } } }
         if (this.R[c]) { this.R[c] = 0; this.D[c] = Math.min(this.D[c], .9); chips++; }
         if (this.W[c] > .05) { this.W[c] *= .8; this.P[c] *= .8; } if (this.C[c] < .5 && this.D[c] > 0) this.D[c] *= .93;
-        if (this.D[c] > 1.9) { this.D[c] = 1.7; chips++; }
+        if (this.D[c] > 1.9 * this.rich) { this.D[c] = 1.7 * this.rich; chips++; }
       }
     }
     this.pickStraw(x1, y1, 14); return chips;
@@ -202,7 +205,7 @@ class Sim {
       const k = c * 4; ta[k] = D[c] * 72; ta[k + 1] = Math.min(255, w * 85); ta[k + 2] = Math.min(255, P[c] * 85); ta[k + 3] = M[c] * 255;
       tb[k] = F[c] * 255; tb[k + 1] = C[c] * 255; tb[k + 2] = T[c] * 255; tb[k + 3] = H[c] * 255;
       if (D[c] > 3.5) D[c] = 3.5;
-      if (!K[c]) { acc.n++; acc.c += cover(D[c] + P[c]); if (w > .05) acc.w++; } else if (!T[c] && D[c] + P[c] > .12) acc.l++;
+      if (!K[c]) { acc.n++; acc.c += cover(D[c] + P[c]); if (w > .05) acc.w++; } else if (K[c] === 1 && !T[c] && D[c] + P[c] > .12) acc.l++;
     }
     this.phase = (ph + 1) & 3;
     if (!this.phase) { this.prog = { cover: acc.c / Math.max(1, acc.n), wet: acc.w / Math.max(1, acc.n), lem: acc.l }; this.acc = { c: 0, n: 0, w: 0, l: 0 }; }
@@ -237,7 +240,7 @@ class Sim {
     this.drips = this.drips.filter(d => !d.dead);
   }
   step(dt) {
-    this.settle = Math.min(1, this.settle + dt / 75); this.sweep(dt); if (this.drips.length) this.runDrips(dt);
+    this.settle = Math.min(1, this.settle + dt * this.sink / 75); this.sweep(dt); if (this.drips.length) this.runDrips(dt);
     for (const b of this.blobs) if (!b.gone && b.paint > b.left * .45 && b.left > 0) { // quét đè lên vôi bong: khô xong nó rủ nhau rụng
       b.t += dt; if (b.t > 5) {
         b.gone = true; const id = this.blobs.indexOf(b) + 1, r = b.r * 1.45 | 0;
@@ -249,14 +252,14 @@ class Sim {
   // chủ nhà soi: chia tường thành ô ~5 cm rồi so độ che phủ
   inspect() {
     const S = 9, bl = []; let lem = 0, runs = 0, crack = 0, hole = 0, wet = 0, nWall = 0, fine = 0;
-    for (let c = 0; c < N; c++) { if (this.K[c]) { if (!this.T[c] && this.D[c] + this.P[c] > .12) lem++; continue; } nWall++; if (this.R[c]) runs++; if (this.D[c] > 2.35) crack++; if (this.H[c] && this.D[c] < .5) hole++; if (this.W[c] > .08) wet++; }
+    for (let c = 0; c < N; c++) { if (this.K[c]) { if (this.K[c] === 1 && !this.T[c] && this.D[c] + this.P[c] > .12) lem++; continue; } nWall++; if (this.R[c]) runs++; if (this.D[c] > Math.min(3.4, 2.35 * this.rich)) crack++; if (this.H[c] && this.D[c] < .5) hole++; if (this.W[c] > .08) wet++; }
     for (let by = 0; by < NY / S | 0; by++) for (let bx = 1; bx < (NX / S | 0) - 1; bx++) { // chừa 5 cm sát góc: thợ giỏi cũng khó
       let s = 0, s2 = 0, n = 0; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const c = (by * S + j) * NX + bx * S + i; if (!this.K[c]) { const v = cover(this.D[c] + this.P[c]); s += v; s2 += v * v; n++; } }
       if (n > 50) { const m = s / n; fine += Math.sqrt(Math.max(0, s2 / n - m * m)); bl.push({ x: bx * S + 4, y: by * S + 4, v: m }); }
     }
     const mean = bl.reduce((a, b) => a + b.v, 0) / bl.length, std = Math.sqrt(bl.reduce((a, b) => a + (b.v - mean) ** 2, 0) / bl.length);
     const miss = bl.filter(b => b.v < .66).length / bl.length, worst = bl.slice().sort((a, b) => a.v - b.v)[0], cm2 = (CS * 100) ** 2;
-    let lemAt = null, runAt = null; for (let c = 0; c < N && !(lemAt && runAt); c++) { const p = { x: c % NX, y: c / NX | 0 }; if (!lemAt && this.K[c] && !this.T[c] && this.D[c] + this.P[c] > .3) lemAt = p; if (!runAt && this.R[c]) runAt = p; }
+    let lemAt = null, runAt = null; for (let c = 0; c < N && !(lemAt && runAt); c++) { const p = { x: c % NX, y: c / NX | 0 }; if (!lemAt && this.K[c] === 1 && !this.T[c] && this.D[c] + this.P[c] > .3) lemAt = p; if (!runAt && this.R[c]) runAt = p; }
     return { mean, std, fine: fine / bl.length, miss, worst, lemAt, runAt, lem: lem * cm2, runs: Math.round(runs / 90), crack: crack / nWall, holes: hole * cm2, wet: wet / nWall, straws: this.straws.length };
   }
   peelTape() { let n = 0; for (let c = 0; c < N; c++) if (this.T[c]) { this.T[c] = 0; this.W[c] = this.P[c] = this.D[c] = 0; n++; } return n; }

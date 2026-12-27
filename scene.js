@@ -7,7 +7,7 @@ const PROP_DIM = { stool: [.15, .31], sandals: [.13, .06], pot: [.15, .6], vase:
 
 const WALL_VS = `varying vec3 vP;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const WALL_FS = `precision highp float;varying vec3 vP;varying vec3 vN;
-uniform sampler2D tA,tB,tBase;uniform vec3 uLime,uCol;uniform float uTrim,uTime,uLamp,uGloss;uniform vec4 uBr;uniform vec3 uHand;uniform vec2 uLampP;
+uniform sampler2D tA,tB,tBase;uniform vec3 uLime,uCol;uniform float uTrim,uTime,uLamp,uGloss,uHint;uniform vec4 uBr;uniform vec3 uHand;uniform vec2 uLampP;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.5+ns(p*2.07+3.)*.27+ns(p*4.2+7.)*.15+ns(p*8.3+1.)*.08;}
@@ -19,7 +19,7 @@ void main(){
  float D=a.r*3.54,W=a.g*3.,P=a.b*3.,M=a.a,F=b.r*(1.-uTrim),tape=b.b,H=b.a*(1.-uTrim);
  vec3 base=uTrim>.5?uCol*(.94+.1*ns(vec2(p.x*160.,p.y*6.))):texture2D(tBase,uv).rgb;base=mix(base*base,base,uTrim);
  float gr=ns(p*150.);
- {vec2 fe=vec2(2.2/468.,-2.2/504.);float fs=texture2D(tB,uv-fe).r*(1.-uTrim),fh=texture2D(tB,uv+fe).r*(1.-uTrim);base=mix(base,base*1.25+.05,F);base*=1.-.62*max(0.,fs-F);base+=.10*max(0.,F-fs);base*=1.-F*(1.-smoothstep(.0,.05,vor(p*17.)))*.5;}base=mix(base,vec3(.34,.29,.23)*(.8+.4*gr),smoothstep(.4,.6,H));
+ {vec2 fe=vec2(2.2/468.,-2.2/504.);float fs=texture2D(tB,uv-fe).r*(1.-uTrim),fh=texture2D(tB,uv+fe).r*(1.-uTrim);base=mix(base,base*1.25+.05,F);base*=1.-.62*max(0.,fs-F);base+=.10*max(0.,F-fs);base*=1.-F*(1.-smoothstep(.0,.05,vor(p*17.)))*.5;}base=mix(base,vec3(.34,.29,.23)*(.8+.4*gr),smoothstep(.4,.6,H));base=mix(base,vec3(1.,.78,.12),F*uHint);
  if(uTrim<.5)base*=mix(1.,.55,smoothstep(0.,1.,M)*(.85+.3*ns(p*7.)));
  base=mix(base,vec3(.72,.60,.30)*(.92+.12*ns(p*vec2(40.,220.))),step(.5,tape));
  float brk=.82+.36*gr;
@@ -59,7 +59,7 @@ class Scene3 {
     sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 9 }); sun.shadow.radius = 4; sun.shadow.bias = -.002; this.s.add(sun, sun.target);
     const dt = (a) => { const t = new THREE.DataTexture(a, NX, NY, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; };
     this.tA = dt(sim.ta); this.tB = dt(sim.tb);
-    this.U = { tA: { value: this.tA }, tB: { value: this.tB }, tBase: { value: null }, uLime: { value: new THREE.Color(1, 1, 1) }, uTime: { value: 0 }, uLamp: { value: 0 }, uLampP: { value: new THREE.Vector2(0, 1.4) }, uBr: { value: new THREE.Vector4(0, 0, 0, 0) }, uHand: { value: new V3() } };
+    this.U = { tA: { value: this.tA }, tB: { value: this.tB }, tBase: { value: null }, uLime: { value: new THREE.Color(1, 1, 1) }, uTime: { value: 0 }, uLamp: { value: 0 }, uLampP: { value: new THREE.Vector2(0, 1.4) }, uBr: { value: new THREE.Vector4(0, 0, 0, 0) }, uHand: { value: new V3() }, uHint: { value: 0 } };
     this.wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W, WALL_H), this.wallMat()); this.wall.position.set(0, WALL_H / 2, 0); this.s.add(this.wall);
     this.room = new THREE.Group(); this.s.add(this.room);
     const plain = c => new THREE.MeshStandardMaterial({ color: lin(c), roughness: .95 });
@@ -93,10 +93,13 @@ class Scene3 {
     this.strawG = new THREE.Group(); this.s.add(this.strawG); this.resize();
   }
   wallMat(col, gloss = .4) { const u = {}; for (const k in this.U) u[k] = this.U[k]; u.uTrim = { value: col ? 1 : 0 }; u.uCol = { value: lin(col || '#fff') }; u.uGloss = { value: gloss }; return new THREE.ShaderMaterial({ uniforms: u, vertexShader: WALL_VS, fragmentShader: WALL_FS }); }
-  resize(top = 104, bot = 100) {
+  resize(top, bot) {
+    const play = top === undefined; top ??= 104; bot ??= 100;
     const W = this.canvas.clientWidth || innerWidth, H = this.canvas.clientHeight || innerHeight, d = 5.2, cy = 1.7; this.W = W; this.Hh = H;
     this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.lowRes ? 1.25 : 2)); this.r.setSize(W, H, false);
-    const ppm = this.ppm = Math.min(W * .97 / WALL_W, (H - top - bot) * (W > H ? .78 : .72) / WALL_H); this.cam.fov = 2 * Math.atan(H / 2 / (ppm * d)) * 57.29578; this.cam.aspect = W / H; this.cam.position.set(0, cy, d);
+    const side = play && W > H && H <= 600; // điện thoại xoay ngang: đồ nghề dạt hai bên, tường ăn hết chiều cao
+    if (side) top = 6;
+    const ppm = this.ppm = side ? Math.min((W - 290) / WALL_W, (H - 8) / 3.42) : Math.min(W * .97 / WALL_W, (H - top - bot) * (W > H ? .78 : .72) / WALL_H); this.cam.fov = 2 * Math.atan(H / 2 / (ppm * d)) * 57.29578; this.cam.aspect = W / H; this.cam.position.set(0, cy, d);
     const wallTop = H / 2 - (WALL_H - cy) * ppm; this.cam.setViewOffset(W, H, 0, wallTop - top, W, H); this.cam.updateMatrixWorld();
   }
   project(x, y, z) { this.ps.set(x, y, z).project(this.cam); return [(this.ps.x + 1) / 2 * this.W, (1 - this.ps.y) / 2 * this.Hh]; }
@@ -109,9 +112,9 @@ class Scene3 {
     this.lastJob = job; this.lastOpt = opt; this.swapCat();
     // trang tri phong gan mot lan, dung chung cho moi cong trinh
     if (!this.roomAsset && typeof ASSETS !== 'undefined' && ASSETS.room) { this.roomAsset = ASSETS.room.clone(true); this.s.add(this.roomAsset); }
-    const g = this.room; while (g.children.length) g.remove(g.children[0]); while (this.pg.children.length) this.pg.remove(this.pg.children[0]); this.props = []; this.strawG.clear(); this.fanHead = this.fanBlade = null;
+    const g = this.room; while (g.children.length) { const m = g.children[0]; g.remove(m); m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); } while (this.pg.children.length) this.pg.remove(this.pg.children[0]); this.props = []; this.strawG.clear(); this.fanHead = this.fanBlade = null;
     this.U.uLime.value.copy(lin(job.lime)); this.dropM.color.copy(lin(job.lime)); this.limeCss = job.lime; this.U.tBase.value?.dispose(); this.U.tBase.value = this.baseTex(job); this.U.uLamp.value = 0;
-    this.floorMat.map = this.floorTex(job.floor); this.floorMat.needsUpdate = true; this.sideL.material.color.copy(lin(job.side)); this.sideR.material.color.copy(lin(job.side));
+    this.floorMat.map = this.floorTex(job.floor); this.floorMat.needsUpdate = true; [this.sideL, this.sideR].forEach((m, i) => { m.material.map?.dispose(); m.material.map = sideTex(job, (job.seed || 5) * 7 + i * 131); m.material.color.set(0xffffff); m.material.needsUpdate = true; });
     const box = (x, y, w, h, z0, dp, col, gl) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dp), this.wallMat(col, gl)); m.position.set(wx(x + w / 2), y + h / 2, z0 + dp / 2); g.add(m); return m; };
     box(0, 0, 2.6, .1, 0, .018, job.trim, .5); box(0, 2.74, 2.6, .06, 0, .03, '#e6dfcf', .1);
     for (const o of job.objs) {
@@ -128,6 +131,7 @@ class Scene3 {
       else if (o.k === 'clock') { box(x, y, w, h, 0, .03, '#8b2f23', .7); const [c, q] = cv(128, 128); q.fillStyle = '#fbf6e6'; q.fillRect(0, 0, 128, 128); q.fillStyle = '#222'; for (let i = 0; i < 12; i++) { q.save(); q.translate(64, 64); q.rotate(i * Math.PI / 6); q.fillRect(-3, -56, 6, i % 3 ? 8 : 15); q.restore(); } q.fillRect(61, 24, 6, 42); q.fillRect(61, 61, 30, 6); const m = new THREE.Mesh(new THREE.PlaneGeometry(w * .82, h * .82), new THREE.MeshStandardMaterial({ map: tex(c), roughness: .3 })); m.position.set(wx(x + w / 2), y + h / 2, .032); g.add(m); }
       else if (o.k === 'frame') { box(x, y, w, h, 0, .025, '#7a4a1e', .8); const [c, q] = cv(160, 200); const gr = q.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, '#f0b35a'); gr.addColorStop(.6, '#d9683c'); q.fillStyle = gr; q.fillRect(0, 0, 160, 200); q.fillStyle = '#fff0c8'; q.beginPath(); q.arc(110, 62, 22, 0, 7); q.fill(); q.fillStyle = '#7b4a5e'; q.beginPath(); q.moveTo(0, 130); q.quadraticCurveTo(40, 70, 80, 122); q.quadraticCurveTo(120, 80, 160, 128); q.lineTo(160, 200); q.lineTo(0, 200); q.fill(); q.fillStyle = '#2f5d63'; q.fillRect(0, 150, 160, 50); q.fillStyle = '#17333a'; q.beginPath(); q.moveTo(40, 168); q.quadraticCurveTo(66, 184, 96, 166); q.lineTo(88, 178); q.lineTo(50, 178); q.fill(); const m = new THREE.Mesh(new THREE.PlaneGeometry(w - .06, h - .06), new THREE.MeshStandardMaterial({ map: tex(c), roughness: .25 })); m.position.set(wx(x + w / 2), y + h / 2, .027); g.add(m); }
     }
+    wallFixtures(job, box, g);
     for (const p of job.props) this.addProp(...p);
     this.fx.clearRect(0, 0, 780, 780); this.ft.needsUpdate = true; this.FG.fill(0); this.FA.fill(0); this.tarp.visible = !!opt.tarp;
     const q = this.bx; q.clearRect(0, 0, 780, 300); let x = 0; const cs = ['#2c62b4', '#eef0f2', '#cf3a32', '#eef0f2']; for (let i = 0; x < 780; i++) { q.fillStyle = cs[i % 4]; const w = i % 2 ? 34 : 46; q.fillRect(x, 0, w, 300); x += w; } q.globalAlpha = .09; q.fillStyle = '#000'; for (let y = 0; y < 300; y += 4) q.fillRect(0, y, 780, 1); for (let k = 0; k < 780; k += 4) q.fillRect(k, 0, 1, 300); q.globalAlpha = 1; this.bt.needsUpdate = true;
@@ -142,6 +146,7 @@ class Scene3 {
     }
     q.putImageData(id, 0, 0); q.lineCap = 'round';
     for (let i = 0; i < 5; i++) { let x = rnd(w), y = rnd(h * .7); q.strokeStyle = 'rgba(50,38,26,.5)'; q.lineWidth = 1.2; q.beginPath(); q.moveTo(x, y); for (let k = 0; k < 14; k++) q.lineTo(x += rnd(-9, 12), y += rnd(3, 14)); q.stroke(); }
+    wallDetail(q, job, w, h);
     const px = m => m * 300, py = m => h - m * 300;
     for (const t of job.marks || []) {
       q.save(); q.translate(px(t.x), py(t.y)); q.rotate(t.r || 0); q.globalAlpha = t.a || .8; q.fillStyle = q.strokeStyle = t.c || '#a5281f'; q.lineWidth = 3.4;
@@ -256,31 +261,73 @@ class Scene3 {
     if (L.length === 4) { this.legs = L; this.catAxis = spinAxis(L[0]); }
   }
   // ---------- chủ nhà 3D ----------
-  // Chỉ hiện lúc nghiệm thu: lúc đó không ai quét nữa nên đứng che tường cũng không sao.
+  // Hiện lúc nghiệm thu và lúc đuổi thợ: khi đó không ai quét nên đứng che tường cũng không sao.
+  person(key) { // bản sao một nhân vật, kèm sẵn các khớp
+    const g = ASSETS.people[key].clone(true), P = n => partOf(g, n);
+    g.J = { head: P('head'), armL: P('arm_l'), armR: P('arm_r'), foreL: P('fore_l'), foreR: P('fore_r'), legL: P('leg_l'), legR: P('leg_r'), bl: P('brow_l'), br: P('brow_r'), smile: P('mouth_smile'), frown: P('mouth_frown'), open: P('mouth_open') };
+    const J = g.J; J.blY = J.bl?.position.y; J.brY = J.br?.position.y; J.rest = J.foreL?.position.clone().normalize();
+    const skin = new Map(); g.traverse(o => { if (o.isMesh && o.material.name?.startsWith('skin_')) { if (!skin.has(o.material)) { const m = o.material.clone(); skin.set(o.material, m); } o.material = skin.get(o.material); } });
+    J.skin = [...skin].map(([a, m]) => [m, a.color]);
+    this.express(g, 'ok', false, 0); this.s.add(g); return g;
+  }
+  express(g, mood, talk, t) { // mặt: miệng, lông mày, đỏ mặt
+    const J = g.J, mad = mood === 'mad', rage = mood === 'rage', open = talk && Math.sin(t * 19) > -.1;
+    if (J.open) J.open.visible = open;
+    if (J.frown) J.frown.visible = !open && (mad || rage);
+    if (J.smile) J.smile.visible = !open && !mad && !rage;
+    const tilt = rage ? .5 : mad ? .36 : 0, lift = mood === 'happy' ? .012 : mad || rage ? -.007 : 0;
+    if (J.bl) { J.bl.rotation.z = tilt; J.bl.position.y = J.blY + lift; }
+    if (J.br) { J.br.rotation.z = -tilt; J.br.position.y = J.brY + lift; }
+    const flush = rage ? .6 : mad ? .32 : 0;
+    for (const [m, base] of J.skin) m.color.copy(base).lerp(this.RED ??= new THREE.Color(.7, .05, .02), flush);
+  }
   setOwner(who) {
     if (typeof ASSETS === 'undefined' || !ASSETS.people[who]) return null;
-    if (this.ownerWho !== who) {
-      if (this.owner) this.s.remove(this.owner);
-      this.owner = ASSETS.people[who].clone(true); this.ownerWho = who;
-      this.ownArm = partOf(this.owner, 'arm_l'); this.ownHead = partOf(this.owner, 'head');
-      this.s.add(this.owner);
-    }
+    if (this.ownerWho !== who) { if (this.owner) this.s.remove(this.owner); this.owner = this.person(who); this.ownerWho = who; }
     this.owner.visible = false; return this.owner;
   }
-  // aim: điểm trên tường cần chỉ vào, t = thời gian để nhún nhảy nhẹ cho đỡ đơ
-  poseOwner(x, z, ry, aim, t = 0) {
+  // aim: điểm trên tường cần chỉ vào. mood: 'happy' giơ ngón cái, 'mad' chống nạnh dậm chân, 'rage' nhảy dựng hai tay
+  poseOwner(x, z, ry, aim, t = 0, mood = 'ok', talk = false) {
     const g = this.owner; if (!g) return;
-    g.visible = true; g.position.set(x, Math.abs(Math.sin(t * 1.3)) * .006, z); g.rotation.y = ry + Math.sin(t * .7) * .05;
-    if (this.ownArm && aim) {
-      g.updateMatrixWorld();
-      const d = g.worldToLocal(aim.clone()).sub(this.ownArm.position).normalize();
-      this.ownArm.quaternion.setFromUnitVectors(this.DOWN ??= new V3(0, -1, 0), d);
+    const J = g.J, rage = mood === 'rage', mad = mood === 'mad', happy = mood === 'happy';
+    const hop = rage ? Math.abs(Math.sin(t * 11)) * .085 : mad ? Math.abs(Math.sin(t * 8)) * .016 : happy ? Math.abs(Math.sin(t * 5)) * .016 : 0;
+    g.visible = true; g.position.set(x + (rage ? Math.sin(t * 37) * .01 : 0), hop, z); g.rotation.set(0, ry + Math.sin(t * .7) * .05, mad ? Math.sin(t * 16) * .02 : 0);
+    this.express(g, mood, talk, t);
+    if (J.head) J.head.rotation.set(happy ? Math.sin(t * 7) * .18 : rage ? -.1 : Math.sin(t * 1.7) * .02, mad ? Math.sin(t * 9) * .3 : 0, Math.sin(t * 1.1) * .03);
+    for (const a of [J.armL, J.armR, J.foreL, J.foreR, J.legL, J.legR]) a?.rotation.set(0, 0, 0);
+    if (rage) { // vung cả hai tay lên trời, giậm chân
+      J.armL?.rotation.set(Math.sin(t * 17) * .4, 0, 2.35 + Math.sin(t * 14) * .3); J.armR?.rotation.set(Math.cos(t * 17) * .4, 0, -2.35 - Math.sin(t * 14) * .3);
+      J.foreL?.rotation.set(0, 0, .35); J.foreR?.rotation.set(0, 0, -.35);
+      J.legL?.rotation.set(-Math.max(0, Math.sin(t * 11)) * .5, 0, 0); return;
     }
+    if (mad) { J.armR?.rotation.set(0, 0, -.62); J.foreR?.rotation.set(-.25, 0, 1.75); } // chống nạnh
+    else if (happy) { J.armR?.rotation.set(-.35, 0, -.1); J.foreR?.rotation.set(-1.7, 0, 0); } // giơ tay khen
+    else if (talk) J.foreR?.rotation.set(-.7 - Math.sin(t * 6) * .35, 0, 0);
+    if (J.armL && aim) {
+      g.updateMatrixWorld(true);
+      const d = g.worldToLocal(aim.clone()).sub(J.armL.position).normalize();
+      J.armL.quaternion.setFromUnitVectors(J.rest, d);
+    } else if (mad) { J.armL?.rotation.set(0, 0, .62); J.foreL?.rotation.set(-.25, 0, -1.75); }
   }
+  hideOwner() { if (this.owner) this.owner.visible = false; }
+  // ---------- cu Tí ----------
+  // run: đang chạy (vung tay, sải chân); reach: giơ tay đập tường
+  poseKid(x, z, ry, t, run, reach) {
+    if (!this.kid) { if (typeof ASSETS === 'undefined' || !ASSETS.people.kid) return false; this.kid = this.person('kid'); }
+    const J = this.kid.J, w = Math.sin(t * 14);
+    this.kid.visible = true; this.kid.position.set(x, run ? Math.abs(w) * .05 : 0, z); this.kid.rotation.y = ry;
+    this.express(this.kid, 'ok', run, t);
+    J.armL?.rotation.set(reach ? -1.9 : run ? w * 1.0 : 0, 0, 0); J.armR?.rotation.set(reach ? -1.9 : run ? -w * 1.0 : 0, 0, 0);
+    J.foreL?.rotation.set(reach ? -.3 : run ? -.9 : 0, 0, 0); J.foreR?.rotation.set(reach ? -.3 : run ? -.9 : 0, 0, 0);
+    J.legL?.rotation.set(run ? -w * .75 : 0, 0, 0); J.legR?.rotation.set(run ? w * .75 : 0, 0, 0);
+    return true;
+  }
+  hideKid() { if (this.kid) this.kid.visible = false; }
+  shakeOffCat() { for (const m of this.catSpots) m.parent?.remove(m); this.catSpots.length = 0; }
   hideOwner() { if (this.owner) this.owner.visible = false; }
 
   // ---------- giọt rơi ----------
-  drop(x, y, z, vx, vy, vz, r) { if (this.drops.length < 250) this.drops.push({ x, y, z, vx, vy, vz, r }); }
+  drop(x, y, z, vx, vy, vz, r, water) { if (this.drops.length < 250) this.drops.push({ x, y, z, vx, vy, vz, r, water }); }
   chip(x, y, n) { for (let i = 0; i < n && this.chips.length < 118; i++) this.chips.push({ x: x + rnd(-.05, .05), y, z: .02, vx: rnd(-.3, .3), vy: rnd(-.2, .4), vz: rnd(.1, .7), r: rnd(.004, .013), a: rnd(6), life: 0 }); }
   splat(x, z, r, ang = null) { // trả về 'floor' | 'tarp'
     x = clamp(x, -1.28, 1.28); if (z < 0 || z > 2.55) return 'out'; const onT = this.tarp.visible && z < this.tarpZ - .01 && Math.abs(x) < 1.27, q = onT ? this.bx : this.fx, S = this.FP, X = (x + 1.3) * S, Y = z * S, R = r * S;
@@ -302,6 +349,7 @@ class Scene3 {
   stepDrops(dt, hit) {
     for (const d of this.drops) {
       d.vy -= 9.8 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.z < .01) { d.z = .01; d.vz = 0; } if (Math.abs(d.x) > 1.29) { d.dead = 1; continue; }
+      if (d.water) { if (d.y <= 0) d.dead = 1; continue; } // hạt nước xịt: không dính bẩn
       for (const p of this.props) if (d.y < p.h && d.y > .02 && Math.abs(d.x - p.x) < p.hw && Math.abs(d.z - p.z) < p.hw) { this.stick2(p, d.x, Math.min(p.h, d.y), d.z, d.r); d.dead = 1; this.objHits++; hit('prop', d, p); break; }
       if (!d.dead && this.cat.visible && d.y < .32 && Math.abs(d.x - this.cat.position.x) < .2 && Math.abs(d.z - this.cat.position.z) < .11) { d.dead = 1; if (this.catSpots.length < 24) { const p = { g: this.cat, spots: this.catSpots }; this.stick2(p, d.x, Math.max(.2, Math.min(.27, d.y)), d.z, d.r * 1.3); } hit('cat', d); }
       if (!d.dead && d.y <= 0) { d.dead = 1; hit(this.splat(d.x, d.z, d.r * rnd(2, 3)), d); }

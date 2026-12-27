@@ -7,7 +7,7 @@ Hoac chay tung file: props.py / cat.py / people.py / room.py
 import subprocess, sys, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCRIPTS = ['props.py', 'cat.py', 'people.py', 'room.py']
+SCRIPTS = ['props.py', 'cat.py', 'people.py', 'room.py', 'tea.py']
 
 if __name__ == '__main__':
     exe = sys.argv[0] if sys.argv[0].endswith('.exe') else None

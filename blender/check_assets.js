@@ -67,6 +67,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  LOI  ') + m); if (!c) fai
     const c = o.clone(true);                       // game dung ban sao, phai giu con
     ok(!!partOf(c, 'arm_l') && !!partOf(c, 'arm_r'), k + ': ban sao con du hai tay');
     ok(!!partOf(c, 'head'), k + ': ban sao con cai dau');
+    const need = ['fore_l', 'fore_r', 'leg_l', 'leg_r', 'brow_l', 'brow_r', 'mouth_smile', 'mouth_frown', 'mouth_open'], miss = need.filter(n => !partOf(c, n));
+    ok(!miss.length, k + ': du khuyu, chan, long may, mieng' + (miss.length ? ' (thieu ' + miss + ')' : ''));
     const b = bbox(o);
     ok(b[1] > .8 && b[1] < 1.85, `${k}: cao ${b[1]} m`);
   }
@@ -82,7 +84,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  LOI  ') + m); if (!c) fai
     const pos = o.geometry.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i); o.localToWorld(v);
-      if (Math.abs(v.x) < 1.12 && v.y < 2.62 && v.z < 4.3) { bad++; if (!worst) worst = v.clone(); }
+      if (v.y < 2.62 && v.z < 4.3 && Math.abs(v.x) * 5.2 / (5.2 - v.z) < 1.245) { bad++; if (!worst) worst = v.clone(); }
     }
   });
   ok(bad === 0, `co ${bad} dinh tho vao vung nguoi choi quet` + (worst ? ` (vd ${[worst.x, worst.y, worst.z].map(n => n.toFixed(2))})` : ''));

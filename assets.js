@@ -4,6 +4,22 @@ const ASSETS = { props: {}, cat: null, room: null, people: {}, on: [] };
 
 function assetReady(f) { ASSETS.on.push(f); }
 
+// Nhân vật tô kiểu hoạt hình và viền đậm, khớp với nét vẽ 2D trong bong bóng thoại.
+function toonify(root, width = .0048) {
+  const grad = new THREE.DataTexture(new Uint8Array([168, 168, 168, 222, 222, 222, 255, 255, 255]), 3, 1, THREE.RGBFormat);
+  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+  const line = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: `void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(normal)*${width.toFixed(4)},1.);}`, fragmentShader: 'void main(){gl_FragColor=vec4(.2,.085,.04,1.);}' });
+  const cache = new Map(), meshes = [];
+  root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) {
+    const m = o.material;
+    if (!cache.has(m)) cache.set(m, new THREE.MeshToonMaterial({ name: m.name, color: m.color, gradientMap: grad }));
+    o.material = cache.get(m);
+    if (!m.name.startsWith('nl_')) { const e = new THREE.Mesh(o.geometry, line); e.name = 'outline'; e.frustumCulled = false; o.add(e); }
+  }
+  return root;
+}
+
 function loadAssets() {
   if (!THREE.GLTFLoader) return;                       // chưa có loader thì thôi, dùng hình cũ
   const L = new THREE.GLTFLoader();
@@ -18,7 +34,7 @@ function loadAssets() {
     grab('props.glb', s => { for (const o of [...s.children]) if (o.name.startsWith('prop_')) ASSETS.props[o.name.slice(5)] = prep(o); }),
     grab('cat.glb', s => { ASSETS.cat = prep(s.children[0] || s); }),
     grab('room.glb', s => { ASSETS.room = prep(s); }),
-    grab('people.glb', s => { for (const o of [...s.children]) if (o.name.startsWith('who_')) ASSETS.people[o.name.slice(4)] = prep(o); }),
+    grab('people.glb', s => { for (const o of [...s.children]) if (o.name.startsWith('who_')) ASSETS.people[o.name.slice(4)] = toonify(prep(o)); }),
   ]).then(() => { for (const f of ASSETS.on) try { f(); } catch (e) { console.warn(e); } });
 }
 
