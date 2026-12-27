@@ -2,6 +2,8 @@
 const V3 = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const lin = h => new THREE.Color(h).convertSRGBToLinear();
 const wx = m => m - WALL_W / 2;                    // mét trên tường -> toạ độ cảnh
+// nửa bề rộng và chiều cao mỗi món đồ, dùng để tính giọt vôi rơi trúng
+const PROP_DIM = { stool: [.15, .31], sandals: [.13, .06], pot: [.15, .6], vase: [.13, .47], fan: [.15, .8], tea: [.17, .2], gift: [.15, .33], box: [.19, .29] };
 
 const WALL_VS = `varying vec3 vP;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const WALL_FS = `precision highp float;varying vec3 vP;varying vec3 vN;
@@ -104,7 +106,10 @@ class Scene3 {
   }
   // ---------- dựng phòng theo công trình ----------
   build(job, opt) {
-    const g = this.room; while (g.children.length) g.remove(g.children[0]); while (this.pg.children.length) this.pg.remove(this.pg.children[0]); this.props = []; this.strawG.clear();
+    this.lastJob = job; this.lastOpt = opt; this.swapCat();
+    // trang tri phong gan mot lan, dung chung cho moi cong trinh
+    if (!this.roomAsset && typeof ASSETS !== 'undefined' && ASSETS.room) { this.roomAsset = ASSETS.room.clone(true); this.s.add(this.roomAsset); }
+    const g = this.room; while (g.children.length) g.remove(g.children[0]); while (this.pg.children.length) this.pg.remove(this.pg.children[0]); this.props = []; this.strawG.clear(); this.fanHead = this.fanBlade = null;
     this.U.uLime.value.copy(lin(job.lime)); this.dropM.color.copy(lin(job.lime)); this.limeCss = job.lime; this.U.tBase.value?.dispose(); this.U.tBase.value = this.baseTex(job); this.U.uLamp.value = 0;
     this.floorMat.map = this.floorTex(job.floor); this.floorMat.needsUpdate = true; this.sideL.material.color.copy(lin(job.side)); this.sideR.material.color.copy(lin(job.side));
     const box = (x, y, w, h, z0, dp, col, gl) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dp), this.wallMat(col, gl)); m.position.set(wx(x + w / 2), y + h / 2, z0 + dp / 2); g.add(m); return m; };
@@ -158,6 +163,14 @@ class Scene3 {
   addProp(kind, x, z, ry = 0) {
     const g = new THREE.Group(), M = (c, r = .6, m = 0) => new THREE.MeshStandardMaterial({ color: lin(c), roughness: r, metalness: m }), add = (geo, mat, px = 0, py = 0, pz = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.set(rx, 0, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
     const B = (a, b, c) => new THREE.BoxGeometry(a, b, c), C = (a, b, h, s = 24) => new THREE.CylinderGeometry(a, b, h, s), la = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 28); let hw = .15, h = .3;
+    // Có model Blender thì dùng, không thì rơi về hình ghép từ khối cơ bản ở dưới.
+    const src = typeof ASSETS !== 'undefined' && ASSETS.props[kind];
+    if (src) {
+      [hw, h] = PROP_DIM[kind] || [hw, h]; g.add(src.clone(true));
+      g.position.set(x, 0, z); g.rotation.y = ry; this.pg.add(g);
+      if (kind === 'fan') { this.fanHead = partOf(g, 'fan_head'); this.fanBlade = partOf(g, 'fan_blade'); this.fanAxis = this.fanBlade ? spinAxis(this.fanBlade) : 'z'; }
+      const p = { kind, g, x, z, hw, h, spots: [] }; this.props.push(p); return p;
+    }
     if (kind === 'stool') { const m = M('#d3271f', .35); add(B(.26, .025, .26), m, 0, .3); for (const a of [-1, 1]) for (const b of [-1, 1]) add(B(.04, .3, .04), m, a * .115, .15, b * .115, b * -.05, a * .05); for (const a of [-1, 1]) { add(B(.24, .05, .015), m, 0, .25, a * .12); add(B(.015, .05, .24), m, a * .12, .25); } h = .31; }
     if (kind === 'sandals') { const m = M('#e7dcae', .7), d = M('#c9b877', .7); for (const s of [-1, 1]) { const o = add(C(.05, .05, .026, 20), m, s * .075, .013, 0); o.scale.z = 2.3; const st = add(new THREE.TorusGeometry(.043, .011, 8, 16, Math.PI), d, s * .075, .02, -.045); st.scale.z = 2.6; } hw = .13; h = .06; }
     if (kind === 'pot') { add(la([[0, 0], [.1, 0], [.14, .2], [.155, .22], [.155, .25], [.13, .25], [.125, .22], [0, .22]]), M('#b4552f', .8)); const lf = M('#2f7a3a', .55); lf.side = THREE.DoubleSide; for (let i = 0; i < 17; i++) { const a = i * 2.4, r = .12 + .1 * (i % 3) / 2, l = add(new THREE.SphereGeometry(.075, 8, 6), lf, Math.cos(a) * r, .38 + .035 * (i % 7), Math.sin(a) * r * .8); l.scale.set(1, .16, .55); l.rotation.set(Math.sin(a) * .7, -a, .55); add(C(.004, .004, .28, 5), lf, Math.cos(a) * r * .45, .33, Math.sin(a) * r * .4, Math.sin(a) * .5, -Math.cos(a) * .5); } h = .6; }
@@ -234,6 +247,38 @@ class Scene3 {
     const tp = new THREE.CatmullRomCurve3([new V3(-.13, .2, 0), new V3(-.21, .24, 0), new V3(-.23, .34, 0), new V3(-.2, .42, .01)]), t = new THREE.Mesh(new THREE.TubeGeometry(tp, 12, .014, 8), d); t.castShadow = true; g.add(t);
     this.catSpots = []; g.visible = false; this.s.add(g);
   }
+  // Co cat.glb thi vut het hinh cau cu, dung model Blender va noi lai 4 chan.
+  swapCat() {
+    if (this.catSwapped || typeof ASSETS === 'undefined' || !ASSETS.cat) return;
+    this.catSwapped = true; const g = this.cat; g.clear(); this.catSpots = [];
+    const m = ASSETS.cat.clone(true); g.add(m);
+    const L = [0, 1, 2, 3].map(i => partOf(m, 'leg' + i)).filter(Boolean);
+    if (L.length === 4) { this.legs = L; this.catAxis = spinAxis(L[0]); }
+  }
+  // ---------- chủ nhà 3D ----------
+  // Chỉ hiện lúc nghiệm thu: lúc đó không ai quét nữa nên đứng che tường cũng không sao.
+  setOwner(who) {
+    if (typeof ASSETS === 'undefined' || !ASSETS.people[who]) return null;
+    if (this.ownerWho !== who) {
+      if (this.owner) this.s.remove(this.owner);
+      this.owner = ASSETS.people[who].clone(true); this.ownerWho = who;
+      this.ownArm = partOf(this.owner, 'arm_l'); this.ownHead = partOf(this.owner, 'head');
+      this.s.add(this.owner);
+    }
+    this.owner.visible = false; return this.owner;
+  }
+  // aim: điểm trên tường cần chỉ vào, t = thời gian để nhún nhảy nhẹ cho đỡ đơ
+  poseOwner(x, z, ry, aim, t = 0) {
+    const g = this.owner; if (!g) return;
+    g.visible = true; g.position.set(x, Math.abs(Math.sin(t * 1.3)) * .006, z); g.rotation.y = ry + Math.sin(t * .7) * .05;
+    if (this.ownArm && aim) {
+      g.updateMatrixWorld();
+      const d = g.worldToLocal(aim.clone()).sub(this.ownArm.position).normalize();
+      this.ownArm.quaternion.setFromUnitVectors(this.DOWN ??= new V3(0, -1, 0), d);
+    }
+  }
+  hideOwner() { if (this.owner) this.owner.visible = false; }
+
   // ---------- giọt rơi ----------
   drop(x, y, z, vx, vy, vz, r) { if (this.drops.length < 250) this.drops.push({ x, y, z, vx, vy, vz, r }); }
   chip(x, y, n) { for (let i = 0; i < n && this.chips.length < 118; i++) this.chips.push({ x: x + rnd(-.05, .05), y, z: .02, vx: rnd(-.3, .3), vy: rnd(-.2, .4), vz: rnd(.1, .7), r: rnd(.004, .013), a: rnd(6), life: 0 }); }
@@ -268,5 +313,5 @@ class Scene3 {
     put(this.ci, this.chips, d => { this.ps.set(d.x, d.y, d.z); this.qt.setFromAxisAngle(this.sc.set(.6, .5, .62), d.a); this.sc.setScalar(d.r); });
   }
   syncStraws() { const L = this.sim.straws; if (this.strawG.children.length === L.length) return; this.strawG.clear(); this.stM ??= new THREE.MeshStandardMaterial({ color: lin('#a8752d'), roughness: .8 }); for (const s of L) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.0022, .0016, s.l * CS, 5), this.stM); m.position.set(s.x * CS - 1.3, s.y * CS, .008); m.rotation.z = s.a; this.strawG.add(m); } }
-  render(dt, time) { this.time = time; this.U.uTime.value += dt; { const P = this.dustP, t = this.U.uTime.value; for (let i = 0; i < P.length; i += 3) { P[i] += Math.sin(t * .5 + i) * .0005; P[i + 1] -= dt * .018; if (P[i + 1] < .05) P[i + 1] = 2.7; } this.dust.geometry.attributes.position.needsUpdate = true; this.rays.opacity = .34 * (1 - this.U.uLamp.value) * (.85 + .15 * Math.sin(t * .4)); } this.tA.needsUpdate = this.tB.needsUpdate = true; this.syncStraws(); if (this.fanBlade) this.fanBlade.rotation.z += dt * (this.fanOn ? 26 : 0); this.r.render(this.s, this.cam); }
+  render(dt, time) { this.time = time; this.U.uTime.value += dt; { const P = this.dustP, t = this.U.uTime.value; for (let i = 0; i < P.length; i += 3) { P[i] += Math.sin(t * .5 + i) * .0005; P[i + 1] -= dt * .018; if (P[i + 1] < .05) P[i + 1] = 2.7; } this.dust.geometry.attributes.position.needsUpdate = true; this.rays.opacity = .34 * (1 - this.U.uLamp.value) * (.85 + .15 * Math.sin(t * .4)); } this.tA.needsUpdate = this.tB.needsUpdate = true; this.syncStraws(); if (this.fanBlade) this.fanBlade.rotation[this.fanAxis || 'z'] += dt * (this.fanOn ? 26 : 0); this.r.render(this.s, this.cam); }
 }

@@ -135,7 +135,7 @@ function simEvents() {
 }
 function catStep(dt) {
   const c = sc.cat; if (!c.visible) { if (G.job.cat && (G.catT -= dt) < 0) { c.visible = true; c.position.set(-1.6, 0, rnd(.55, 1.05)); G.catHit = 0; G.paw = 0; G.pd = 0; G.catRun = 0; FX.meow(); } return; }
-  const v = G.catRun > 0 ? 1.3 : .3; c.position.x += v * dt; const a = c.position.x * 26; sc.legs.forEach((l, i) => l.rotation.z = Math.sin(a + (i % 3 ? Math.PI : 0)) * .5); c.position.y = Math.abs(Math.sin(a)) * .006;
+  const v = G.catRun > 0 ? 1.3 : .3; c.position.x += v * dt; const a = c.position.x * 26; const ax = sc.catAxis || 'z'; sc.legs.forEach((l, i) => l.rotation[ax] = Math.sin(a + (i % 3 ? Math.PI : 0)) * .5); c.position.y = Math.abs(Math.sin(a)) * .006;
   const gx = (c.position.x + 1.3) * 50 | 0, gz = c.position.z * 50 | 0; if (gx >= 0 && gx < 130) { if (sc.FG[gz * 130 + gx] > .2) { if (!G.paw) scold('paw', 1.5, 5); G.paw = 9; } if (G.paw > 0 && (G.pd += v * dt) > .075) { G.pd = 0; G.paw--; sc.splat(c.position.x, c.position.z + (G.paw & 1 ? .035 : -.035), .009); } }
   if (c.position.x > 1.6) { c.visible = false; G.catT = rnd(45, 80); }
 }
@@ -195,14 +195,16 @@ function inspect() {
   if (G.state !== 'play') return; if (sim.prog.cover < .2) { own(`Quét được mấy chổi mà kêu nghiệm thu? ${PEOPLE[G.job.who].m === 'chú em' ? 'Chú em' : 'Làm'} tiếp đi!`, 'mad', 3); return; }
   endStroke(); hiss(900, 0); if (sim.peelTape()) FX.tape(); G.res = score(); const { r, k, fl } = G.res, q = [], W = o => [o.x * CS - 1.3, o.y * CS];
   if (r.wet > .04) q.push(['i_wet', 0, 1.3, 'mad']); if (r.miss > .02) q.push(['i_miss', ...W(r.worst), 'mad']); else if (k.even < .6) q.push(['i_even', ...W(r.worst), 'mad']); if (r.runAt && r.runs > 0) q.push(['i_run', ...W(r.runAt), 'mad']); if (r.crack > .02) q.push(['i_crack', .1, 1.5, 'mad']); if (r.lem > 60 && r.lemAt) q.push(['i_lem', ...W(r.lemAt), 'mad']); if (r.straws) q.push(['i_straw', ...W(sim.straws[0]), 'mad']); if (fl > 60) q.push(['i_floor', 0, .25, 'mad']); if (q.length < 3) q.push(['i_ok', .2, 1.7, 'happy']);
-  G.q = q.slice(0, 4); G.qi = -1; G.qt = 1.8; G.state = 'inspect'; $('hint').hidden = true;  $('bar').hidden = true; $('load').hidden = true; for (const x in sc.tool) sc.tool[x].visible = false; sc.broom.visible = false; sc.cat.visible = false; G.lx = -1; G.ly = 1.8; own(line('inspect', G.job.who), 'ok', 2.4);
+  G.q = q.slice(0, 4); G.qi = -1; G.qt = 1.8; G.state = 'inspect'; $('hint').hidden = true;  $('bar').hidden = true; $('load').hidden = true; for (const x in sc.tool) sc.tool[x].visible = false; sc.broom.visible = false; sc.cat.visible = false; G.lx = -1; G.ly = 1.8; sc.setOwner(G.job.who); own(line('inspect', G.job.who), 'ok', 2.4);
 }
 function inspectStep(dt) {
   sim.step(dt); const U = sc.U; U.uLamp.value = lerp(U.uLamp.value, 1, .06); G.qt -= dt; const c = G.q[G.qi]; if (c) { G.lx = lerp(G.lx, c[1], .07); G.ly = lerp(G.ly, c[2], .07); } else { G.lx += dt * .9; G.ly = 1.7 + Math.sin(G.time * 2) * .3; } U.uLampP.value.set(G.lx, G.ly);
+  sc.poseOwner(clamp(G.lx - .95, -1.1, .2), 1.15, 2.45, (G.aim ??= new W3()).set(G.lx, G.ly, .02), G.time);
   const m = $('ring'); if (c && c[3] === 'mad' && G.qt < 1.9) { const [x, y] = sc.project(c[1], c[2], 0); m.removeAttribute('hidden'); m.style.transform = `translate(${x}px,${y}px)`; } else m.setAttribute('hidden', '');
   if (G.qt < 0) { if (++G.qi >= G.q.length) { m.setAttribute('hidden', ''); result(G.res); return; } G.qt = 2.7; const n = G.q[G.qi]; own(line(n[0], G.job.who), n[3], 3); if (n[3] === 'mad') FX.bad(); else FX.good(); }
 }
 function result(R) {
+  sc.hideOwner();
   const j = G.job, rows = []; G.state = 'result'; $('hud').hidden = $('bar').hidden = $('load').hidden = $('tea').hidden = true; $('own').className = ''; $('hint').hidden = true; let pay = 0, stars = 0;
   if (!R) { rows.push(['Bị đuổi giữa chừng', 'Không có tiền công', 0]); if (G.cost) rows.push(['Bạt, băng keo', 'Tiền đã bỏ ra', -G.cost]); pay = -G.cost; }
   else {
@@ -214,7 +216,7 @@ function result(R) {
   $('rs').textContent = R ? `${R.s} điểm` : 'Bị cho nghỉ'; $('seal').innerHTML = !R ? 'ĐUỔI<br>THỢ' : ['CHƯA<br>ĐẠT', 'TẠM<br>ĐƯỢC', 'ĐẠT', 'XUẤT<br>SẮC'][stars]; $('rst').innerHTML = [0, 1, 2].map(i => starSVG(i < stars)).join(''); $('rst').setAttribute('aria-label', `${stars} trên 3 sao`); for (let i = 0; i < stars; i++) setTimeout(() => FX.star(i), 330 + i * 250); setTimeout(() => FX.plop(), 1250);
   $('rows').innerHTML = rows.map(a => `<li><span>${a[0]}<small>${a[1]}</small></span><b class="${a[2] < 0 ? 'neg' : a[2] ? '' : 'nil'}">${a[2] < 0 ? '−' : a[2] > 0 ? '+' : ''}${a[2] ? vnd(Math.abs(a[2])) : R ? 'không trừ' : '0k'}</b></li>`).join(''); { const t0 = performance.now(), f = t => { const k = clamp((t - t0 - 500) / 900); $('sum').textContent = (pay < 0 ? '−' : '') + vnd(Math.abs(pay) * k); if (k < 1 && G.state === 'result') requestAnimationFrame(f); }; f(t0 + 1e4); if (pay > 0) requestAnimationFrame(f); } $('fix').hidden = !R || stars === 3; $('fix').textContent = stars ? 'Xin sửa thêm' : 'Quét lại'; $('take').textContent = R ? 'Nhận tiền' : 'Về nhà'; $('again').hidden = !!R; $('res').hidden = false; $('res').scrollTop = 0;
 }
-function fix() { $('res').hidden = true; $('hud').hidden = $('bar').hidden = false; G.state = 'play'; G.idle = 0; G.pat = Math.max(35, G.pat); setTool('broom'); hud(); }
+function fix() { sc.hideOwner(); $('res').hidden = true; $('hud').hidden = $('bar').hidden = false; G.state = 'play'; G.idle = 0; G.pat = Math.max(35, G.pat); setTool('broom'); hud(); }
 function take() { S.money = Math.max(0, S.money + G.payout); S.stars[G.job.id] = Math.max(S.stars[G.job.id] || 0, G.rs); save(); if (G.payout > 0) FX.cash(); if (G.rs && sel < JOBS.length - 1 && JOBS[sel].id === G.job.id) sel++; wipe(title); }
 
 // ---------- màn chọn nhà, pha vôi ----------
@@ -250,7 +252,10 @@ function boot(d) {
   $('mix').oninput = mixUI; $('go').onclick = () => { S.prep = readPrep(); save(); wipe(() => start(G.job, S.prep)); };
   $('c1').onclick = () => { G.debt = G.time + 16; $('chips').hidden = true; say('r_lau', 'ok', 2.2); if (G.about !== 'run') setTool('rag'); }; $('c2').onclick = () => { $('chips').hidden = true; if (Math.random() < .4) { G.pat = mTot(G.pat + 7); say('r_art_ok', 'happy', 2.6); } else { G.pat = mTot(G.pat - 3); say('r_art_no', 'rage', 2.6); } };
   addEventListener('keydown', e => { if (G.state === 'title' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); pickJob(sel + (e.key === 'ArrowLeft' ? -1 : 1), 'smooth'); } if (G.state !== 'play') return; const i = '12345'.indexOf(e.key); if (i >= 0) setTool(TOOLS[i][0]); }); addEventListener('resize', () => { if (G.state === 'title') fitTitle(); else if (G.state === 'prep') fitPrep(); else sc.resize(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { ptr.down = false; hiss(900, 0); } });
-  $('kid').innerHTML = KID; title(); Object.assign(G, { tick, start, JOBS, prep, inspect, score, ptr, setTool, title, result, S: () => S, goBreak }); if (!window.NOLOOP) requestAnimationFrame(frame);
+  $('kid').innerHTML = KID; title();
+  // model Blender nap sau, xong thi dung lai phong cho dung do
+  assetReady(() => { if ((G.state === 'title' || G.state === 'prep') && sc.lastJob) sc.build(sc.lastJob, sc.lastOpt); });
+  loadAssets(); Object.assign(G, { tick, start, JOBS, prep, inspect, score, ptr, setTool, title, result, S: () => S, goBreak }); if (!window.NOLOOP) requestAnimationFrame(frame);
   document.fonts?.load?.('40px "Saira Stencil One"', 'KHOAN CẮT').then(() => { if (G.state === 'title') { sc.U.tBase.value.dispose(); sc.U.tBase.value = sc.baseTex(JOBS[0]); } }).catch(() => { });
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => S); if (hot?.ready) hot.ready(boot); else boot(hot?.data);
